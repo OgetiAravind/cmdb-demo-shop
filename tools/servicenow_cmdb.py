@@ -120,7 +120,7 @@ def cmd_sync():
         {"ip_address": host_ip, "short_description": "EC2 host running minikube",
          "operational_status": "1"},
     )
-        # Kubernetes cluster running on the EC2 host
+    # Kubernetes cluster running on the EC2 host
     cluster_id = upsert_ci(
         "cmdb_ci_cluster",
         "Minikube-K8s-Cluster",
@@ -162,16 +162,18 @@ def cmd_sync():
 
     # Relationships (these drive the dependency / service graphs in ServiceNow)
     upsert_relationship(biz_id, app_ids["gateway"], REL_DEPENDS_ON)
+    upsert_relationship(biz_id, app_ids["frontend"], REL_DEPENDS_ON)
     upsert_relationship(app_ids["gateway"], app_ids["catalog"], REL_DEPENDS_ON)
     upsert_relationship(app_ids["gateway"], app_ids["orders"], REL_DEPENDS_ON)
     upsert_relationship(app_ids["orders"], app_ids["catalog"], REL_DEPENDS_ON)
     upsert_relationship(app_ids["catalog"], db_ids["catalog"], REL_DEPENDS_ON)
     upsert_relationship(app_ids["orders"], db_ids["orders"], REL_DEPENDS_ON)
     for key in APP_CIS:
-        upsert_relationship(app_ids[key], host_id, REL_RUNS_ON)
+        upsert_relationship(app_ids[key], cluster_id, REL_RUNS_ON)
     for key in DB_CIS:
-        upsert_relationship(db_ids[key], host_id, REL_RUNS_ON)
+        upsert_relationship(db_ids[key], cluster_id, REL_RUNS_ON)
 
+    upsert_relationship(cluster_id, host_id, REL_RUNS_ON)
     print("Sync complete.")
 
 
