@@ -2,7 +2,7 @@
 # This is the only service you open with port-forward.
 apiVersion: apps/v1
 kind: Deployment
-metadata:
+metadata: 
   name: frontend
   labels:
     app: frontend
