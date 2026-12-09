@@ -35,6 +35,7 @@ REL_DEPENDS_ON = "Depends on::Used by"  # parent depends on child
 # Business service (what the business sees) -> app services -> databases -> host.
 BUSINESS_SERVICE = "Cmdb Demo Shop"
 APP_CIS = {
+    "frontend": "cmdb-frontend-service",
     "gateway": "cmdb-gateway-service",
     "catalog": "cmdb-catalog-service",
     "orders": "cmdb-orders-service",
