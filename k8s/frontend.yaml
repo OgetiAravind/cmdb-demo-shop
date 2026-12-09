@@ -20,7 +20,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: cmdb-frontend:1.0.0
+          image: aravindroy1/cmdb-frontend:1.0.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
