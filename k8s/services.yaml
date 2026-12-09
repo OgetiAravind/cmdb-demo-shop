@@ -20,7 +20,7 @@ spec:
     spec:
       containers:
         - name: catalog
-          image: cmdb-catalog:1.0.0
+          image: aravindroy1/cmdb-catalog:1.0.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
@@ -81,7 +81,7 @@ spec:
     spec:
       containers:
         - name: orders
-          image: cmdb-orders:1.0.0
+          image: aravindroy1/cmdb-orders:1.0.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
@@ -144,7 +144,7 @@ spec:
     spec:
       containers:
         - name: gateway
-          image: cmdb-gateway:1.0.0
+          image: aravindroy1/cmdb-gateway:1.0.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
