@@ -8,6 +8,19 @@ if [ "$(id -u)" -eq 0 ]; then
   exit 1
 fi
 
+echo "==> Checking host resources (8 GB RAM / 30 GB disk expected)"
+echo "RAM:  $(free -h | awk '/^Mem:/ {print $2}')"
+echo "Disk: $(df -h / | awk 'NR==2 {print $4 " free of " $2}')"
+
+echo "==> Adding a 2 GB swap file as a safety net (skipped if swap already exists)"
+if [ "$(swapon --show | wc -l)" -eq 0 ]; then
+  sudo fallocate -l 2G /swapfile
+  sudo chmod 600 /swapfile
+  sudo mkswap /swapfile >/dev/null
+  sudo swapon /swapfile
+  echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab >/dev/null
+fi
+
 echo "==> Installing base packages"
 sudo apt-get update -y
 sudo apt-get install -y ca-certificates curl gnupg conntrack
@@ -39,9 +52,10 @@ if ! command -v minikube >/dev/null 2>&1; then
 fi
 
 echo "==> Starting minikube (docker driver)"
-# Needs about 2 CPU and 4 GB RAM free for minikube itself; t3.large (2 vCPU / 8 GB) is the minimum.
+# Budget for an 8 GB / 30 GB host: minikube gets 4 GB RAM, leaving ~3 GB for Ubuntu, Docker and the
+# Docker image store. --disk-size is not enforced by the docker driver, so the 30 GB root disk is the limit.
 sudo -u "$USER" -g docker env HOME="$HOME" minikube start \
-  --driver=docker --cpus=2 --memory=4096 --disk-size=20g
+  --driver=docker --cpus=2 --memory=4096
 
 minikube status
 kubectl get nodes

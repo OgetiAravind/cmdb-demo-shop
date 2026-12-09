@@ -27,6 +27,12 @@ for svc in "${SERVICES[@]}"; do
 done
 eval "$(minikube docker-env --unset)"
 
+# Free disk: remove build cache and dangling layers left by the builds (keeps the tagged images).
+eval "$(minikube docker-env)"
+docker builder prune -f >/dev/null
+docker image prune -f >/dev/null
+eval "$(minikube docker-env --unset)"
+
 echo "==> Creating/updating the database secret (passwords are not stored in git)"
 kubectl create secret generic shop-db-secret \
   --from-literal=POSTGRES_PASSWORD="$POSTGRES_PASSWORD" \

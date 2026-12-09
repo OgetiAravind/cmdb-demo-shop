@@ -111,9 +111,9 @@ Expected: `/health` shows `"status":"ok"` with both dependencies `ok`. The order
 1. AWS Console → **EC2 → Launch instance**
 2. **Name:** `minikube-demo-01`
 3. **AMI:** Ubuntu Server 22.04 or 24.04 LTS (x86_64)
-4. **Instance type:** `t3.large` (2 vCPU, 8 GB). Microservices plus Postgres are tight on `t3.medium`.
+4. **Instance type:** `t3.large` (2 vCPU, 8 GB RAM). This is the size the project is tuned for.
 5. **Key pair:** choose or create one and download the `.pem`
-6. **Storage:** 30 GB gp3
+6. **Storage:** 30 GB gp3, the full size you have. Docker, minikube, the images and Postgres data fit in this.
 7. **Security group:** SSH (22) from **My IP only**. Do not open 8080 or 30080 to the internet.
 8. Note the public IP (or attach an Elastic IP).
 
@@ -163,7 +163,15 @@ export ORDERS_DB_PASSWORD='choose-one'
 kubectl get pods
 ```
 
-Expected: `postgres`, `catalog` (2), `orders` (2) and `gateway` (2) pods are all `Running` with `READY 1/1`.
+Expected: `postgres`, `catalog`, `orders`, `gateway` and `frontend` pods are all `Running` with `READY 1/1`. Each service runs one replica to fit the 8 GB host.
+
+Check the host while it runs:
+
+```bash
+free -h        # keep "available" above about 1 GB
+df -h /        # keep "avail" above about 5 GB; prune with: docker system prune -af (inside minikube: eval $(minikube docker-env); docker system prune -af)
+kubectl top pods   # needs metrics-server; optional
+```
 
 Things that go wrong, and where to look:
 
@@ -291,5 +299,6 @@ Start after Phases 1 to 7 work end to end:
 
 - Built and reviewed by reading. Nothing has been run here: Python, bash and Docker are not installed on this machine, and there is no access to your ServiceNow instance. Run Phase 1 first.
 - Table and relationship names must match your instance (Phase 6a).
-- Single t3.large with one Postgres is for demo use only. No NetworkPolicy, TLS, or autoscaling yet.
+- Sized for one 8 GB / 30 GB EC2 host: minikube has 4 GB RAM, every service has one replica and one Gunicorn worker. Expect slow starts under load. Do not run `docker compose` on this host at the same time as minikube.
+- Single host with one Postgres is for demo use only. No NetworkPolicy, TLS, or autoscaling yet.
 - The gateway has no auth. Add it before exposing anything beyond the demo.

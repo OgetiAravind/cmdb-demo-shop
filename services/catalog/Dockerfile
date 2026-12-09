@@ -14,4 +14,4 @@ RUN useradd --create-home appuser
 USER appuser
 
 EXPOSE 8080
-CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "2", "--preload", "app:app"]
+CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "1", "--preload", "app:app"]
