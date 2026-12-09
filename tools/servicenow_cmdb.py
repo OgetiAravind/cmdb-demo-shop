@@ -120,6 +120,12 @@ def cmd_sync():
         {"ip_address": host_ip, "short_description": "EC2 host running minikube",
          "operational_status": "1"},
     )
+        # Kubernetes cluster running on the EC2 host
+    cluster_id = upsert_ci(
+        "cmdb_ci_cluster",
+        "Minikube-K8s-Cluster",
+        {"short_description": "Kubernetes cluster running Cmdb Demo Shop"},
+    )
 
     # Business service: what the business sees
     biz_id = upsert_ci(
