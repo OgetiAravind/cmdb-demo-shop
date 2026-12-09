@@ -1,0 +1,54 @@
+# Local run (Phase 1 in the README). Not used on minikube.
+# Usage (PowerShell or bash, from the project root):
+#   $env:POSTGRES_PASSWORD="local-pg"; $env:CATALOG_DB_PASSWORD="local-cat"; $env:ORDERS_DB_PASSWORD="local-ord"
+#   docker compose up --build
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      CATALOG_DB_PASSWORD: ${CATALOG_DB_PASSWORD}
+      ORDERS_DB_PASSWORD: ${ORDERS_DB_PASSWORD}
+    volumes:
+      - ./db/init-databases.sh:/docker-entrypoint-initdb.d/01-create-service-databases.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 10
+
+  catalog:
+    build: ./services/catalog
+    environment:
+      DB_HOST: postgres
+      DB_NAME: catalog
+      DB_USER: catalog_user
+      DB_PASSWORD: ${CATALOG_DB_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  orders:
+    build: ./services/orders
+    environment:
+      DB_HOST: postgres
+      DB_NAME: orders
+      DB_USER: orders_user
+      DB_PASSWORD: ${ORDERS_DB_PASSWORD}
+      CATALOG_URL: http://catalog:8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+      catalog:
+        condition: service_started
+
+  gateway:
+    build: ./services/gateway
+    environment:
+      CATALOG_URL: http://catalog:8080
+      ORDERS_URL: http://orders:8080
+    ports:
+      - "8080:8080"
+    depends_on:
+      - catalog
+      - orders
