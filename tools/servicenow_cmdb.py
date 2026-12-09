@@ -130,6 +130,7 @@ def cmd_sync():
     # Application context: one CI per microservice
     app_ids = {}
     descriptions = {
+        "frontend": "Customer-facing web application for browsing products and placing orders",
         "gateway": "API gateway, single entry point for /api",
         "catalog": "Catalog service, products",
         "orders": "Orders service, orders and pricing via catalog",
