@@ -9,7 +9,7 @@ set -euo pipefail
 : "${CATALOG_DB_PASSWORD:?Set CATALOG_DB_PASSWORD}"
 : "${ORDERS_DB_PASSWORD:?Set ORDERS_DB_PASSWORD}"
 
-SERVICES=(catalog orders gateway)
+SERVICES=(catalog orders gateway frontend)
 VERSION="1.0.0"
 
 echo "==> Checking minikube"
@@ -38,8 +38,9 @@ echo "==> Deploying Postgres (catalog and orders databases)"
 kubectl apply -f k8s/postgres.yaml
 kubectl rollout status deployment/postgres --timeout=180s
 
-echo "==> Deploying catalog, orders and gateway"
+echo "==> Deploying catalog, orders, gateway and frontend"
 kubectl apply -f k8s/services.yaml
+kubectl apply -f k8s/frontend.yaml
 for svc in "${SERVICES[@]}"; do
   kubectl rollout status "deployment/${svc}" --timeout=180s
 done

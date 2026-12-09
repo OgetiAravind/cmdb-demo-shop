@@ -47,8 +47,13 @@ services:
     environment:
       CATALOG_URL: http://catalog:8080
       ORDERS_URL: http://orders:8080
-    ports:
-      - "8080:8080"
     depends_on:
       - catalog
       - orders
+
+  frontend:
+    build: ./services/frontend
+    ports:
+      - "8080:8080"
+    depends_on:
+      - gateway

@@ -6,7 +6,11 @@ A small microservice application, deployed to minikube on EC2, with its topology
 
 ```
             ┌──────────────┐
-client ───▶ │   gateway    │  /api/* routes, /health aggregates downstream
+browser ──▶ │   frontend   │  static site; proxies /api and /health (nginx)
+            └──────┬───────┘
+                   │
+            ┌──────▼───────┐
+            │   gateway    │  /api/* routes, /health aggregates downstream
             └──┬───────┬───┘
                │       │
         ┌──────▼─┐   ┌─▼──────┐  orders prices items by calling catalog
@@ -21,6 +25,7 @@ client ───▶ │   gateway    │  /api/* routes, /health aggregates down
 
 | Service | Owns | Port (in cluster) | Talks to |
 |---|---|---|---|
+| `frontend` | nothing (static site + nginx) | 80 | gateway |
 | `gateway` | nothing (stateless) | 80 | catalog, orders |
 | `catalog` | products (database `catalog`) | 80 | postgres |
 | `orders` | orders (database `orders`) | 80 | postgres, catalog |
@@ -42,12 +47,14 @@ client ───▶ │   gateway    │  /api/* routes, /health aggregates down
 ```
 cmdb-demo-shop/
 ├── services/
+│   ├── frontend/  index.html, app.js, styles.css, nginx.conf, Dockerfile
 │   ├── gateway/   app.py, requirements.txt, Dockerfile
 │   ├── catalog/   app.py, requirements.txt, Dockerfile
 │   └── orders/    app.py, requirements.txt, Dockerfile
 ├── k8s/
 │   ├── postgres.yaml     Postgres + init ConfigMap (two databases), PVC, Service
-│   └── services.yaml     catalog, orders, gateway: Deployment + Service each
+│   ├── services.yaml     catalog, orders, gateway: Deployment + Service each
+│   └── frontend.yaml     frontend: Deployment + Service
 ├── db/
 │   └── init-databases.sh  same database setup, used by docker compose
 ├── tools/
@@ -86,7 +93,7 @@ $env:ORDERS_DB_PASSWORD = "local-ord"
 docker compose up --build
 ```
 
-Wait until the logs show gunicorn listening on port 8080 for each service (the first start can take a minute). In a second PowerShell window:
+Wait until the logs show gunicorn listening on port 8080 for each service (the first start can take a minute). Then open **http://localhost:8080** in your browser to use the shop. The frontend is the only service published to your machine. To check the API from a second PowerShell window:
 
 ```powershell
 Invoke-RestMethod http://localhost:8080/health
@@ -170,7 +177,7 @@ Note: the two database users and databases are created only when the Postgres da
 
 ---
 
-## Phase 5: Reach the gateway from your laptop
+## Phase 5: Open the shop from your laptop
 
 Two terminals.
 
@@ -183,10 +190,12 @@ ssh -i C:\path\to\your-key.pem -L 8080:localhost:8080 ubuntu@<EC2-PUBLIC-IP>
 **Terminal B, inside the EC2 session from Terminal A:**
 
 ```bash
-kubectl port-forward svc/gateway 8080:80
+kubectl port-forward svc/frontend 8080:80
 ```
 
-Then, on your laptop, run the same four calls as in Phase 1. Only the gateway is exposed. Catalog, orders and Postgres stay inside the cluster.
+Open **http://localhost:8080** in your laptop browser. The page lists products, lets you add a product and place an order, and shows the orders table and the health status. The browser only talks to the frontend, which proxies `/api` to the gateway. Catalog, orders and Postgres stay inside the cluster.
+
+The same API calls from Phase 1 also work through the tunnel, for example `http://localhost:8080/api/products`.
 
 ---
 
@@ -270,6 +279,7 @@ Start after Phases 1 to 7 work end to end:
 - [ ] EC2 running; SSH works
 - [ ] `minikube status` and `kubectl get nodes` healthy
 - [ ] All pods `Running` `1/1`
+- [ ] Shop page loads at http://localhost:8080 through the tunnel, and the health badge is green
 - [ ] `/health` through the tunnel shows the gateway and both dependencies `ok`
 - [ ] Order created through `/api/orders`
 - [ ] `03-servicenow-sync.sh` ran without errors
