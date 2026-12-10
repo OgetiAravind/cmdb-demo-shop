@@ -1,4 +1,4 @@
-```bash
+bash
 #!/usr/bin/env bash
 
 # ServiceNow CMDB Synchronization
@@ -61,4 +61,3 @@ echo " ServiceNow CMDB Sync Completed"
 echo "=========================================="
 
 deactivate
-```
