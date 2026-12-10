@@ -1,4 +1,4 @@
-"""
+
 Sync the microservice topology into ServiceNow CMDB and raise Change / Incident records.
 
 Environment variables (never hard-code secrets):
@@ -13,7 +13,6 @@ Usage:
   python tools/servicenow_cmdb.py sync
   python tools/servicenow_cmdb.py change   --summary "Release shop 1.0.0" [--ci cmdb-gateway-service]
   python tools/servicenow_cmdb.py incident --summary "Orders health check failing" [--ci cmdb-orders-service]
-"""
 
 import argparse
 import os
