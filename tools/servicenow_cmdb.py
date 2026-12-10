@@ -1,19 +1,3 @@
-
-Sync the microservice topology into ServiceNow CMDB and raise Change / Incident records.
-
-Environment variables (never hard-code secrets):
-  SN_INSTANCE              e.g. https://dev12345.service-now.com
-  SN_TOKEN                 OAuth bearer token (preferred), OR
-  SN_USER / SN_PASSWORD    basic auth for an integration user
-  HOST_NAME                EC2 host name, e.g. minikube-ec2-01   (default: minikube-ec2-01)
-  HOST_IP                  EC2 IP, informational                 (optional)
-  APP_VERSION              e.g. 1.0.0                            (default: 1.0.0)
-
-Usage:
-  python tools/servicenow_cmdb.py sync
-  python tools/servicenow_cmdb.py change   --summary "Release shop 1.0.0" [--ci cmdb-gateway-service]
-  python tools/servicenow_cmdb.py incident --summary "Orders health check failing" [--ci cmdb-orders-service]
-
 import argparse
 import os
 import sys
