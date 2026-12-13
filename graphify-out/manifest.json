@@ -41,12 +41,6 @@
     "ast_hash": "b0882650d7a323f82e218d846b420c31",
     "semantic_hash": "b0882650d7a323f82e218d846b420c31"
   },
-  "scripts/03-servicenow-sync.sh": {
-    "mtime": 1796892503.627755,
-    "seen": 1797156135.182252,
-    "ast_hash": "d98dab6591b00a445cc030aae0248293",
-    "semantic_hash": "d98dab6591b00a445cc030aae0248293"
-  },
   "services/catalog/app.py": {
     "mtime": 1796810200.9779215,
     "seen": 1797156135.1822636,
@@ -77,11 +71,5 @@
     "seen": 1797156135.1823075,
     "ast_hash": "6bff01ae6eb73243f5d0f6d4a5f6a578",
     "semantic_hash": "6bff01ae6eb73243f5d0f6d4a5f6a578"
-  },
-  "tools/servicenow_cmdb.py": {
-    "mtime": 1796893200.2766206,
-    "seen": 1797156135.1823204,
-    "ast_hash": "cabdb887013688ebeb475cfb9577c497",
-    "semantic_hash": "cabdb887013688ebeb475cfb9577c497"
   }
 }

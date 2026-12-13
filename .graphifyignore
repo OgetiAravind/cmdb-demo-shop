@@ -1,0 +1,6 @@
+tools/
+.venv-sn/
+graphify-out/
+__pycache__/
+*.pyc
+scripts/03-servicenow-sync.sh
