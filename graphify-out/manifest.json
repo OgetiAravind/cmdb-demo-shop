@@ -1,0 +1,87 @@
+{
+  "compose.yaml": {
+    "mtime": 1796810200.9759505,
+    "seen": 1797156135.1821365,
+    "ast_hash": "cba4b72bf5a1273fbc8c8f77c1f26a77",
+    "semantic_hash": "cba4b72bf5a1273fbc8c8f77c1f26a77"
+  },
+  "db/init-databases.sh": {
+    "mtime": 1796810200.9759505,
+    "seen": 1797156135.1821675,
+    "ast_hash": "860497b891fd3abc1b043e9026914aef",
+    "semantic_hash": "860497b891fd3abc1b043e9026914aef"
+  },
+  "k8s/frontend.yaml": {
+    "mtime": 1796811831.3783255,
+    "seen": 1797156135.182187,
+    "ast_hash": "d2e27479a63b1edb4a6d31340275d330",
+    "semantic_hash": "d2e27479a63b1edb4a6d31340275d330"
+  },
+  "k8s/postgres.yaml": {
+    "mtime": 1796810200.977731,
+    "seen": 1797156135.1822016,
+    "ast_hash": "f6e90d12b9adc14ef9d44739c84a634b",
+    "semantic_hash": "f6e90d12b9adc14ef9d44739c84a634b"
+  },
+  "k8s/services.yaml": {
+    "mtime": 1796811831.3783255,
+    "seen": 1797156135.1822145,
+    "ast_hash": "48ec2b46314737ffe953f7a3829efd29",
+    "semantic_hash": "48ec2b46314737ffe953f7a3829efd29"
+  },
+  "scripts/01-ec2-minikube-setup.sh": {
+    "mtime": 1796810200.977731,
+    "seen": 1797156135.182227,
+    "ast_hash": "5138e9540c568291bcdcf2ce89b8dd74",
+    "semantic_hash": "5138e9540c568291bcdcf2ce89b8dd74"
+  },
+  "scripts/02-deploy-to-minikube.sh": {
+    "mtime": 1796810200.977831,
+    "seen": 1797156135.18224,
+    "ast_hash": "b0882650d7a323f82e218d846b420c31",
+    "semantic_hash": "b0882650d7a323f82e218d846b420c31"
+  },
+  "scripts/03-servicenow-sync.sh": {
+    "mtime": 1796892503.627755,
+    "seen": 1797156135.182252,
+    "ast_hash": "d98dab6591b00a445cc030aae0248293",
+    "semantic_hash": "d98dab6591b00a445cc030aae0248293"
+  },
+  "services/catalog/app.py": {
+    "mtime": 1796810200.9779215,
+    "seen": 1797156135.1822636,
+    "ast_hash": "bd2de200b703f85c932b9da6dc9d9272",
+    "semantic_hash": "bd2de200b703f85c932b9da6dc9d9272"
+  },
+  "services/frontend/app.js": {
+    "mtime": 1796810200.9780145,
+    "seen": 1797156135.1822777,
+    "ast_hash": "98622f98143cbae4454aecfef3bf7608",
+    "semantic_hash": "98622f98143cbae4454aecfef3bf7608"
+  },
+  "services/frontend/styles.css": {
+    "mtime": 1796810200.9780145,
+    "seen": 1797156135.1822922,
+    "ast_hash": "08086d9089c667610d5538446e034584",
+    "semantic_hash": "08086d9089c667610d5538446e034584",
+    "ast_empty": true
+  },
+  "services/gateway/app.py": {
+    "mtime": 1796810200.978138,
+    "seen": 1797156135.1822941,
+    "ast_hash": "6ca2d7467f333641bb4c5d2497ea6765",
+    "semantic_hash": "6ca2d7467f333641bb4c5d2497ea6765"
+  },
+  "services/orders/app.py": {
+    "mtime": 1796810200.9781897,
+    "seen": 1797156135.1823075,
+    "ast_hash": "6bff01ae6eb73243f5d0f6d4a5f6a578",
+    "semantic_hash": "6bff01ae6eb73243f5d0f6d4a5f6a578"
+  },
+  "tools/servicenow_cmdb.py": {
+    "mtime": 1796893200.2766206,
+    "seen": 1797156135.1823204,
+    "ast_hash": "cabdb887013688ebeb475cfb9577c497",
+    "semantic_hash": "cabdb887013688ebeb475cfb9577c497"
+  }
+}
