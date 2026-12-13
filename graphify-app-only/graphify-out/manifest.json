@@ -1,0 +1,33 @@
+{
+  "catalog/app.py": {
+    "mtime": 1796810200.9779215,
+    "seen": 1797183985.109876,
+    "ast_hash": "bd2de200b703f85c932b9da6dc9d9272",
+    "semantic_hash": "bd2de200b703f85c932b9da6dc9d9272"
+  },
+  "frontend/app.js": {
+    "mtime": 1796810200.9780145,
+    "seen": 1797183985.1099322,
+    "ast_hash": "98622f98143cbae4454aecfef3bf7608",
+    "semantic_hash": "98622f98143cbae4454aecfef3bf7608"
+  },
+  "frontend/styles.css": {
+    "mtime": 1796810200.9780145,
+    "seen": 1797183985.1099608,
+    "ast_hash": "08086d9089c667610d5538446e034584",
+    "semantic_hash": "08086d9089c667610d5538446e034584",
+    "ast_empty": true
+  },
+  "gateway/app.py": {
+    "mtime": 1796810200.978138,
+    "seen": 1797183985.109963,
+    "ast_hash": "6ca2d7467f333641bb4c5d2497ea6765",
+    "semantic_hash": "6ca2d7467f333641bb4c5d2497ea6765"
+  },
+  "orders/app.py": {
+    "mtime": 1796810200.9781897,
+    "seen": 1797183985.110063,
+    "ast_hash": "6bff01ae6eb73243f5d0f6d4a5f6a578",
+    "semantic_hash": "6bff01ae6eb73243f5d0f6d4a5f6a578"
+  }
+}
