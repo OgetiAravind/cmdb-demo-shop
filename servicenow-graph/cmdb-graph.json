@@ -1,0 +1,233 @@
+{
+  "source": "ServiceNow CMDB",
+  "nodes": [
+    {
+      "id": "c6e3940ec3c95b104244961d0501310a",
+      "label": "catalog-db",
+      "type": "Database Instance",
+      "ip_address": "",
+      "operational_status": "Operational",
+      "source": "servicenow_cmdb"
+    },
+    {
+      "id": "21e3540ec3c95b104244961d050131a6",
+      "label": "Cmdb Demo Shop",
+      "type": "Service",
+      "ip_address": "",
+      "operational_status": "Operational",
+      "source": "servicenow_cmdb"
+    },
+    {
+      "id": "39e3540ec3c95b104244961d050131e5",
+      "label": "cmdb-catalog-service",
+      "type": "Application",
+      "ip_address": "",
+      "operational_status": "Operational",
+      "source": "servicenow_cmdb"
+    },
+    {
+      "id": "21e3540ec3c95b104244961d050131d8",
+      "label": "cmdb-frontend-service",
+      "type": "Application",
+      "ip_address": "",
+      "operational_status": "Operational",
+      "source": "servicenow_cmdb"
+    },
+    {
+      "id": "79e3540ec3c95b104244961d050131df",
+      "label": "cmdb-gateway-service",
+      "type": "Application",
+      "ip_address": "",
+      "operational_status": "Operational",
+      "source": "servicenow_cmdb"
+    },
+    {
+      "id": "c6e3540ec3c95b104244961d050131eb",
+      "label": "cmdb-orders-service",
+      "type": "Application",
+      "ip_address": "",
+      "operational_status": "Operational",
+      "source": "servicenow_cmdb"
+    },
+    {
+      "id": "34e3540ec3c95b104244961d0501314a",
+      "label": "minikube-ec2-01",
+      "type": "Linux Server",
+      "ip_address": "10.0.0.254",
+      "operational_status": "Operational",
+      "source": "servicenow_cmdb"
+    },
+    {
+      "id": "51e3540ec3c95b104244961d05013156",
+      "label": "Minikube-K8s-Cluster",
+      "type": "Cluster",
+      "ip_address": "",
+      "operational_status": "Operational",
+      "source": "servicenow_cmdb"
+    },
+    {
+      "id": "92e3940ec3c95b104244961d05013112",
+      "label": "orders-db",
+      "type": "Database Instance",
+      "ip_address": "",
+      "operational_status": "Operational",
+      "source": "servicenow_cmdb"
+    }
+  ],
+  "links": [
+    {
+      "id": {
+        "display_value": "96e3940ec3c95b104244961d05013127",
+        "value": "96e3940ec3c95b104244961d05013127"
+      },
+      "source": "21e3540ec3c95b104244961d050131a6",
+      "target": "79e3540ec3c95b104244961d050131df",
+      "relation": "Depends on::Used by",
+      "relationship_type_id": "1a9cb166f1571100a92eb60da2bce5c5",
+      "source_system": "servicenow_cmdb"
+    },
+    {
+      "id": {
+        "display_value": "eae3940ec3c95b104244961d05013158",
+        "value": "eae3940ec3c95b104244961d05013158"
+      },
+      "source": "21e3540ec3c95b104244961d050131a6",
+      "target": "21e3540ec3c95b104244961d050131d8",
+      "relation": "Depends on::Used by",
+      "relationship_type_id": "1a9cb166f1571100a92eb60da2bce5c5",
+      "source_system": "servicenow_cmdb"
+    },
+    {
+      "id": {
+        "display_value": "a7e3940ec3c95b104244961d050131ee",
+        "value": "a7e3940ec3c95b104244961d050131ee"
+      },
+      "source": "21e3540ec3c95b104244961d050131d8",
+      "target": "51e3540ec3c95b104244961d05013156",
+      "relation": "Runs on::Runs",
+      "relationship_type_id": "60bc4e22c0a8010e01f074cbe6bd73c3",
+      "source_system": "servicenow_cmdb"
+    },
+    {
+      "id": {
+        "display_value": "d3e3940ec3c95b104244961d050131b4",
+        "value": "d3e3940ec3c95b104244961d050131b4"
+      },
+      "source": "39e3540ec3c95b104244961d050131e5",
+      "target": "c6e3940ec3c95b104244961d0501310a",
+      "relation": "Depends on::Used by",
+      "relationship_type_id": "1a9cb166f1571100a92eb60da2bce5c5",
+      "source_system": "servicenow_cmdb"
+    },
+    {
+      "id": {
+        "display_value": "48f3d40ec3c95b104244961d05013128",
+        "value": "48f3d40ec3c95b104244961d05013128"
+      },
+      "source": "39e3540ec3c95b104244961d050131e5",
+      "target": "51e3540ec3c95b104244961d05013156",
+      "relation": "Runs on::Runs",
+      "relationship_type_id": "60bc4e22c0a8010e01f074cbe6bd73c3",
+      "source_system": "servicenow_cmdb"
+    },
+    {
+      "id": {
+        "display_value": "64f3d40ec3c95b104244961d0501317f",
+        "value": "64f3d40ec3c95b104244961d0501317f"
+      },
+      "source": "51e3540ec3c95b104244961d05013156",
+      "target": "34e3540ec3c95b104244961d0501314a",
+      "relation": "Runs on::Runs",
+      "relationship_type_id": "60bc4e22c0a8010e01f074cbe6bd73c3",
+      "source_system": "servicenow_cmdb"
+    },
+    {
+      "id": {
+        "display_value": "b2e3940ec3c95b104244961d05013163",
+        "value": "b2e3940ec3c95b104244961d05013163"
+      },
+      "source": "79e3540ec3c95b104244961d050131df",
+      "target": "39e3540ec3c95b104244961d050131e5",
+      "relation": "Depends on::Used by",
+      "relationship_type_id": "1a9cb166f1571100a92eb60da2bce5c5",
+      "source_system": "servicenow_cmdb"
+    },
+    {
+      "id": {
+        "display_value": "bee3940ec3c95b104244961d05013192",
+        "value": "bee3940ec3c95b104244961d05013192"
+      },
+      "source": "79e3540ec3c95b104244961d050131df",
+      "target": "c6e3540ec3c95b104244961d050131eb",
+      "relation": "Depends on::Used by",
+      "relationship_type_id": "1a9cb166f1571100a92eb60da2bce5c5",
+      "source_system": "servicenow_cmdb"
+    },
+    {
+      "id": {
+        "display_value": "fbe3d40ec3c95b104244961d05013111",
+        "value": "fbe3d40ec3c95b104244961d05013111"
+      },
+      "source": "79e3540ec3c95b104244961d050131df",
+      "target": "51e3540ec3c95b104244961d05013156",
+      "relation": "Runs on::Runs",
+      "relationship_type_id": "60bc4e22c0a8010e01f074cbe6bd73c3",
+      "source_system": "servicenow_cmdb"
+    },
+    {
+      "id": {
+        "display_value": "e4f3d40ec3c95b104244961d05013168",
+        "value": "e4f3d40ec3c95b104244961d05013168"
+      },
+      "source": "92e3940ec3c95b104244961d05013112",
+      "target": "51e3540ec3c95b104244961d05013156",
+      "relation": "Runs on::Runs",
+      "relationship_type_id": "60bc4e22c0a8010e01f074cbe6bd73c3",
+      "source_system": "servicenow_cmdb"
+    },
+    {
+      "id": {
+        "display_value": "0fe3940ec3c95b104244961d050131a9",
+        "value": "0fe3940ec3c95b104244961d050131a9"
+      },
+      "source": "c6e3540ec3c95b104244961d050131eb",
+      "target": "39e3540ec3c95b104244961d050131e5",
+      "relation": "Depends on::Used by",
+      "relationship_type_id": "1a9cb166f1571100a92eb60da2bce5c5",
+      "source_system": "servicenow_cmdb"
+    },
+    {
+      "id": {
+        "display_value": "53e3940ec3c95b104244961d050131cb",
+        "value": "53e3940ec3c95b104244961d050131cb"
+      },
+      "source": "c6e3540ec3c95b104244961d050131eb",
+      "target": "92e3940ec3c95b104244961d05013112",
+      "relation": "Depends on::Used by",
+      "relationship_type_id": "1a9cb166f1571100a92eb60da2bce5c5",
+      "source_system": "servicenow_cmdb"
+    },
+    {
+      "id": {
+        "display_value": "c4f3d40ec3c95b104244961d0501313f",
+        "value": "c4f3d40ec3c95b104244961d0501313f"
+      },
+      "source": "c6e3540ec3c95b104244961d050131eb",
+      "target": "51e3540ec3c95b104244961d05013156",
+      "relation": "Runs on::Runs",
+      "relationship_type_id": "60bc4e22c0a8010e01f074cbe6bd73c3",
+      "source_system": "servicenow_cmdb"
+    },
+    {
+      "id": {
+        "display_value": "dcf3540ec3c95b104244961d05013178",
+        "value": "dcf3540ec3c95b104244961d05013178"
+      },
+      "source": "c6e3940ec3c95b104244961d0501310a",
+      "target": "51e3540ec3c95b104244961d05013156",
+      "relation": "Runs on::Runs",
+      "relationship_type_id": "60bc4e22c0a8010e01f074cbe6bd73c3",
+      "source_system": "servicenow_cmdb"
+    }
+  ]
+}

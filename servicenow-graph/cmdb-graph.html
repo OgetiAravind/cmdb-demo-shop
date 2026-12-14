@@ -1,0 +1,35 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ServiceNow CMDB Graph</title>
+<script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+<style>
+body { font-family: Arial; margin: 0; }
+h2 { padding-left: 20px; }
+#network { height: 85vh; border-top: 1px solid #ddd; }
+.legend { padding: 10px 20px; }
+</style>
+</head>
+<body>
+<h2>ServiceNow CMDB Graph</h2>
+<div class="legend">
+🟠 Service &nbsp; 🔵 Application &nbsp; 🟢 Database
+&nbsp; 🟣 Cluster &nbsp; ⚫ Infrastructure
+</div>
+<div id="network"></div>
+<script>
+const nodes = new vis.DataSet([{"id": "c6e3940ec3c95b104244961d0501310a", "label": "catalog-db", "title": "catalog-db\nType: Database Instance", "color": "#10b981", "shape": "dot", "size": 24}, {"id": "21e3540ec3c95b104244961d050131a6", "label": "Cmdb Demo Shop", "title": "Cmdb Demo Shop\nType: Service", "color": "#f59e0b", "shape": "dot", "size": 24}, {"id": "39e3540ec3c95b104244961d050131e5", "label": "cmdb-catalog-service", "title": "cmdb-catalog-service\nType: Application", "color": "#3b82f6", "shape": "dot", "size": 24}, {"id": "21e3540ec3c95b104244961d050131d8", "label": "cmdb-frontend-service", "title": "cmdb-frontend-service\nType: Application", "color": "#3b82f6", "shape": "dot", "size": 24}, {"id": "79e3540ec3c95b104244961d050131df", "label": "cmdb-gateway-service", "title": "cmdb-gateway-service\nType: Application", "color": "#3b82f6", "shape": "dot", "size": 24}, {"id": "c6e3540ec3c95b104244961d050131eb", "label": "cmdb-orders-service", "title": "cmdb-orders-service\nType: Application", "color": "#3b82f6", "shape": "dot", "size": 24}, {"id": "34e3540ec3c95b104244961d0501314a", "label": "minikube-ec2-01", "title": "minikube-ec2-01\nType: Linux Server", "color": "#64748b", "shape": "dot", "size": 24}, {"id": "51e3540ec3c95b104244961d05013156", "label": "Minikube-K8s-Cluster", "title": "Minikube-K8s-Cluster\nType: Cluster", "color": "#8b5cf6", "shape": "dot", "size": 24}, {"id": "92e3940ec3c95b104244961d05013112", "label": "orders-db", "title": "orders-db\nType: Database Instance", "color": "#10b981", "shape": "dot", "size": 24}]);
+const edges = new vis.DataSet([{"from": "21e3540ec3c95b104244961d050131a6", "to": "79e3540ec3c95b104244961d050131df", "label": "Depends on::Used by", "arrows": "to", "font": {"size": 11, "align": "middle"}, "smooth": {"type": "dynamic"}}, {"from": "21e3540ec3c95b104244961d050131a6", "to": "21e3540ec3c95b104244961d050131d8", "label": "Depends on::Used by", "arrows": "to", "font": {"size": 11, "align": "middle"}, "smooth": {"type": "dynamic"}}, {"from": "21e3540ec3c95b104244961d050131d8", "to": "51e3540ec3c95b104244961d05013156", "label": "Runs on::Runs", "arrows": "to", "font": {"size": 11, "align": "middle"}, "smooth": {"type": "dynamic"}}, {"from": "39e3540ec3c95b104244961d050131e5", "to": "c6e3940ec3c95b104244961d0501310a", "label": "Depends on::Used by", "arrows": "to", "font": {"size": 11, "align": "middle"}, "smooth": {"type": "dynamic"}}, {"from": "39e3540ec3c95b104244961d050131e5", "to": "51e3540ec3c95b104244961d05013156", "label": "Runs on::Runs", "arrows": "to", "font": {"size": 11, "align": "middle"}, "smooth": {"type": "dynamic"}}, {"from": "51e3540ec3c95b104244961d05013156", "to": "34e3540ec3c95b104244961d0501314a", "label": "Runs on::Runs", "arrows": "to", "font": {"size": 11, "align": "middle"}, "smooth": {"type": "dynamic"}}, {"from": "79e3540ec3c95b104244961d050131df", "to": "39e3540ec3c95b104244961d050131e5", "label": "Depends on::Used by", "arrows": "to", "font": {"size": 11, "align": "middle"}, "smooth": {"type": "dynamic"}}, {"from": "79e3540ec3c95b104244961d050131df", "to": "c6e3540ec3c95b104244961d050131eb", "label": "Depends on::Used by", "arrows": "to", "font": {"size": 11, "align": "middle"}, "smooth": {"type": "dynamic"}}, {"from": "79e3540ec3c95b104244961d050131df", "to": "51e3540ec3c95b104244961d05013156", "label": "Runs on::Runs", "arrows": "to", "font": {"size": 11, "align": "middle"}, "smooth": {"type": "dynamic"}}, {"from": "92e3940ec3c95b104244961d05013112", "to": "51e3540ec3c95b104244961d05013156", "label": "Runs on::Runs", "arrows": "to", "font": {"size": 11, "align": "middle"}, "smooth": {"type": "dynamic"}}, {"from": "c6e3540ec3c95b104244961d050131eb", "to": "39e3540ec3c95b104244961d050131e5", "label": "Depends on::Used by", "arrows": "to", "font": {"size": 11, "align": "middle"}, "smooth": {"type": "dynamic"}}, {"from": "c6e3540ec3c95b104244961d050131eb", "to": "92e3940ec3c95b104244961d05013112", "label": "Depends on::Used by", "arrows": "to", "font": {"size": 11, "align": "middle"}, "smooth": {"type": "dynamic"}}, {"from": "c6e3540ec3c95b104244961d050131eb", "to": "51e3540ec3c95b104244961d05013156", "label": "Runs on::Runs", "arrows": "to", "font": {"size": 11, "align": "middle"}, "smooth": {"type": "dynamic"}}, {"from": "c6e3940ec3c95b104244961d0501310a", "to": "51e3540ec3c95b104244961d05013156", "label": "Runs on::Runs", "arrows": "to", "font": {"size": 11, "align": "middle"}, "smooth": {"type": "dynamic"}}]);
+const container = document.getElementById("network");
+const data = {nodes, edges};
+const options = {
+  physics: { stabilization: { iterations: 200 } },
+  interaction: { hover: true, navigationButtons: true },
+  edges: { color: "#64748b", font: { background: "white" } }
+};
+new vis.Network(container, data, options);
+</script>
+</body>
+</html>
