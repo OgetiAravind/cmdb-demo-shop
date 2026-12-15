@@ -4,111 +4,75 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ServiceNow CMDB - Dependency Architecture</title>
+<title>ServiceNow CMDB Dependency Graph</title>
 <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
 <style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  color: #0f172a;
-  background: #f8fafc;
-}
-header {
-  background: white;
-  padding: 22px 30px 16px;
-  border-bottom: 1px solid #e2e8f0;
-}
-h1 { margin: 0 0 7px; font-size: 25px; }
-.subtitle { color: #64748b; font-size: 14px; }
-.summary {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 14px 30px;
-  background: white;
-  border-bottom: 1px solid #e2e8f0;
-}
-.stat {
-  background: #f1f5f9;
-  padding: 8px 14px;
-  border-radius: 7px;
-  font-size: 13px;
-}
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 22px;
-  padding: 15px 30px;
-  background: white;
-}
-.legend-item { display: flex; align-items: center; gap: 8px; font-size: 13px; }
-.dot { width: 12px; height: 12px; border-radius: 3px; }
-#network {
-  height: calc(100vh - 175px);
-  min-height: 620px;
-  width: 100%;
-  background: #f8fafc;
-}
-footer {
-  padding: 10px 30px;
-  font-size: 12px;
-  color: #64748b;
-  background: white;
-  border-top: 1px solid #e2e8f0;
-}
+body { margin:0; font-family:Arial,sans-serif; background:#f8fafc; }
+header { padding:22px 30px; background:white; border-bottom:1px solid #ddd; }
+h1 { margin:0 0 7px; font-size:24px; }
+p { margin:0; color:#64748b; }
+.stats, .legend { display:flex; gap:22px; flex-wrap:wrap;
+  padding:14px 30px; background:white; border-bottom:1px solid #ddd; }
+.stats span, .legend span { font-size:13px; }
+.dot { display:inline-block; width:11px; height:11px;
+  border-radius:3px; margin-right:6px; }
+#network { height:calc(100vh - 170px); min-height:600px; }
+footer { padding:10px 30px; color:#64748b; background:white; font-size:12px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>ServiceNow CMDB Dependency Architecture</h1>
-  <div class="subtitle">Application, database and infrastructure relationships</div>
+<h1>ServiceNow CMDB Dependency Graph</h1>
+<p>Application and infrastructure relationship visualization</p>
 </header>
-<div class="summary">
-  <div class="stat">Configuration Items: <b>9</b></div>
-  <div class="stat">Relationships: <b>14</b></div>
-  <div class="stat">Source: <b>ServiceNow CMDB</b></div>
+<div class="stats">
+<span>Configuration Items: <b>9</b></span>
+<span>Relationships: <b>14</b></span>
+<span>Source: <b>ServiceNow CMDB</b></span>
 </div>
 <div class="legend">
-  <div class="legend-item"><span class="dot" style="background:#F59E0B"></span>Business Service</div>
-  <div class="legend-item"><span class="dot" style="background:#2563EB"></span>Application</div>
-  <div class="legend-item"><span class="dot" style="background:#059669"></span>Database</div>
-  <div class="legend-item"><span class="dot" style="background:#7C3AED"></span>Kubernetes Cluster</div>
-  <div class="legend-item"><span class="dot" style="background:#475569"></span>Infrastructure</div>
+<span><i class="dot" style="background:#F59E0B"></i>Business Service</span>
+<span><i class="dot" style="background:#2563EB"></i>Application</span>
+<span><i class="dot" style="background:#059669"></i>Database</span>
+<span><i class="dot" style="background:#7C3AED"></i>Kubernetes</span>
+<span><i class="dot" style="background:#475569"></i>Infrastructure</span>
 </div>
 <div id="network"></div>
-<footer>
-  Hover over a connection to inspect its ServiceNow relationship.
-  Drag to pan; use the mouse wheel to zoom.
-</footer>
+<footer>Hover over a connection to inspect its ServiceNow relationship.
+Use mouse wheel to zoom and drag to pan.</footer>
 <script>
-const nodes = new vis.DataSet([{"id": "c6e3940ec3c95b104244961d0501310a", "label": "catalog-db", "title": "catalog-db\nCategory: Database\nCMDB type: Database Instance", "x": 300, "y": -160, "fixed": {"x": true, "y": true}, "shape": "box", "margin": 18, "widthConstraint": {"minimum": 190}, "borderWidth": 2, "color": {"background": "#059669", "border": "#059669", "highlight": {"background": "#059669", "border": "#111827"}}, "font": {"color": "#FFFFFF", "size": 17, "bold": true}}, {"id": "21e3540ec3c95b104244961d050131a6", "label": "Cmdb Demo Shop", "title": "Cmdb Demo Shop\nCategory: Business Service\nCMDB type: Service", "x": -1100, "y": 0, "fixed": {"x": true, "y": true}, "shape": "box", "margin": 18, "widthConstraint": {"minimum": 190}, "borderWidth": 2, "color": {"background": "#F59E0B", "border": "#F59E0B", "highlight": {"background": "#F59E0B", "border": "#111827"}}, "font": {"color": "#FFFFFF", "size": 17, "bold": true}}, {"id": "39e3540ec3c95b104244961d050131e5", "label": "cmdb-catalog-service", "title": "cmdb-catalog-service\nCategory: Application\nCMDB type: Application", "x": -450, "y": 110, "fixed": {"x": true, "y": true}, "shape": "box", "margin": 18, "widthConstraint": {"minimum": 190}, "borderWidth": 2, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#111827"}}, "font": {"color": "#FFFFFF", "size": 17, "bold": true}}, {"id": "21e3540ec3c95b104244961d050131d8", "label": "cmdb-frontend-service", "title": "cmdb-frontend-service\nCategory: Application\nCMDB type: Application", "x": -450, "y": -330, "fixed": {"x": true, "y": true}, "shape": "box", "margin": 18, "widthConstraint": {"minimum": 190}, "borderWidth": 2, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#111827"}}, "font": {"color": "#FFFFFF", "size": 17, "bold": true}}, {"id": "79e3540ec3c95b104244961d050131df", "label": "cmdb-gateway-service", "title": "cmdb-gateway-service\nCategory: Application\nCMDB type: Application", "x": -450, "y": -110, "fixed": {"x": true, "y": true}, "shape": "box", "margin": 18, "widthConstraint": {"minimum": 190}, "borderWidth": 2, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#111827"}}, "font": {"color": "#FFFFFF", "size": 17, "bold": true}}, {"id": "c6e3540ec3c95b104244961d050131eb", "label": "cmdb-orders-service", "title": "cmdb-orders-service\nCategory: Application\nCMDB type: Application", "x": -450, "y": 330, "fixed": {"x": true, "y": true}, "shape": "box", "margin": 18, "widthConstraint": {"minimum": 190}, "borderWidth": 2, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#111827"}}, "font": {"color": "#FFFFFF", "size": 17, "bold": true}}, {"id": "34e3540ec3c95b104244961d0501314a", "label": "minikube-ec2-01", "title": "minikube-ec2-01\nCategory: Infrastructure\nCMDB type: Linux Server", "x": 1650, "y": 30, "fixed": {"x": true, "y": true}, "shape": "box", "margin": 18, "widthConstraint": {"minimum": 190}, "borderWidth": 2, "color": {"background": "#475569", "border": "#475569", "highlight": {"background": "#475569", "border": "#111827"}}, "font": {"color": "#FFFFFF", "size": 17, "bold": true}}, {"id": "51e3540ec3c95b104244961d05013156", "label": "Minikube-K8s-Cluster", "title": "Minikube-K8s-Cluster\nCategory: Kubernetes Cluster\nCMDB type: Cluster", "x": 1000, "y": 30, "fixed": {"x": true, "y": true}, "shape": "box", "margin": 18, "widthConstraint": {"minimum": 190}, "borderWidth": 2, "color": {"background": "#7C3AED", "border": "#7C3AED", "highlight": {"background": "#7C3AED", "border": "#111827"}}, "font": {"color": "#FFFFFF", "size": 17, "bold": true}}, {"id": "92e3940ec3c95b104244961d05013112", "label": "orders-db", "title": "orders-db\nCategory: Database\nCMDB type: Database Instance", "x": 300, "y": 220, "fixed": {"x": true, "y": true}, "shape": "box", "margin": 18, "widthConstraint": {"minimum": 190}, "borderWidth": 2, "color": {"background": "#059669", "border": "#059669", "highlight": {"background": "#059669", "border": "#111827"}}, "font": {"color": "#FFFFFF", "size": 17, "bold": true}}]);
-const edges = new vis.DataSet([{"from": "21e3540ec3c95b104244961d050131a6", "to": "79e3540ec3c95b104244961d050131df", "label": "", "title": "Depends on::Used by\nRelationship ID: 96e3940ec3c95b104244961d05013127\nType ID: 1a9cb166f1571100a92eb60da2bce5c5", "arrows": {"to": {"enabled": true, "scaleFactor": 0.8}}, "width": 2, "color": {"color": "#94A3B8", "highlight": "#0F172A", "hover": "#334155"}, "smooth": {"enabled": true, "type": "curvedCW", "roundness": 0.12}}, {"from": "21e3540ec3c95b104244961d050131a6", "to": "21e3540ec3c95b104244961d050131d8", "label": "", "title": "Depends on::Used by\nRelationship ID: eae3940ec3c95b104244961d05013158\nType ID: 1a9cb166f1571100a92eb60da2bce5c5", "arrows": {"to": {"enabled": true, "scaleFactor": 0.8}}, "width": 2, "color": {"color": "#94A3B8", "highlight": "#0F172A", "hover": "#334155"}, "smooth": {"enabled": true, "type": "curvedCW", "roundness": 0.12}}, {"from": "21e3540ec3c95b104244961d050131d8", "to": "51e3540ec3c95b104244961d05013156", "label": "", "title": "Runs on::Runs\nRelationship ID: a7e3940ec3c95b104244961d050131ee\nType ID: 60bc4e22c0a8010e01f074cbe6bd73c3", "arrows": {"to": {"enabled": true, "scaleFactor": 0.8}}, "width": 2, "color": {"color": "#94A3B8", "highlight": "#0F172A", "hover": "#334155"}, "smooth": {"enabled": true, "type": "curvedCW", "roundness": 0.12}}, {"from": "39e3540ec3c95b104244961d050131e5", "to": "c6e3940ec3c95b104244961d0501310a", "label": "", "title": "Depends on::Used by\nRelationship ID: d3e3940ec3c95b104244961d050131b4\nType ID: 1a9cb166f1571100a92eb60da2bce5c5", "arrows": {"to": {"enabled": true, "scaleFactor": 0.8}}, "width": 2, "color": {"color": "#94A3B8", "highlight": "#0F172A", "hover": "#334155"}, "smooth": {"enabled": true, "type": "curvedCW", "roundness": 0.12}}, {"from": "39e3540ec3c95b104244961d050131e5", "to": "51e3540ec3c95b104244961d05013156", "label": "", "title": "Runs on::Runs\nRelationship ID: 48f3d40ec3c95b104244961d05013128\nType ID: 60bc4e22c0a8010e01f074cbe6bd73c3", "arrows": {"to": {"enabled": true, "scaleFactor": 0.8}}, "width": 2, "color": {"color": "#94A3B8", "highlight": "#0F172A", "hover": "#334155"}, "smooth": {"enabled": true, "type": "curvedCW", "roundness": 0.12}}, {"from": "51e3540ec3c95b104244961d05013156", "to": "34e3540ec3c95b104244961d0501314a", "label": "", "title": "Runs on::Runs\nRelationship ID: 64f3d40ec3c95b104244961d0501317f\nType ID: 60bc4e22c0a8010e01f074cbe6bd73c3", "arrows": {"to": {"enabled": true, "scaleFactor": 0.8}}, "width": 2, "color": {"color": "#94A3B8", "highlight": "#0F172A", "hover": "#334155"}, "smooth": {"enabled": true, "type": "curvedCW", "roundness": 0.12}}, {"from": "79e3540ec3c95b104244961d050131df", "to": "39e3540ec3c95b104244961d050131e5", "label": "", "title": "Depends on::Used by\nRelationship ID: b2e3940ec3c95b104244961d05013163\nType ID: 1a9cb166f1571100a92eb60da2bce5c5", "arrows": {"to": {"enabled": true, "scaleFactor": 0.8}}, "width": 2, "color": {"color": "#94A3B8", "highlight": "#0F172A", "hover": "#334155"}, "smooth": {"enabled": true, "type": "curvedCW", "roundness": 0.12}}, {"from": "79e3540ec3c95b104244961d050131df", "to": "c6e3540ec3c95b104244961d050131eb", "label": "", "title": "Depends on::Used by\nRelationship ID: bee3940ec3c95b104244961d05013192\nType ID: 1a9cb166f1571100a92eb60da2bce5c5", "arrows": {"to": {"enabled": true, "scaleFactor": 0.8}}, "width": 2, "color": {"color": "#94A3B8", "highlight": "#0F172A", "hover": "#334155"}, "smooth": {"enabled": true, "type": "curvedCW", "roundness": 0.12}}, {"from": "79e3540ec3c95b104244961d050131df", "to": "51e3540ec3c95b104244961d05013156", "label": "", "title": "Runs on::Runs\nRelationship ID: fbe3d40ec3c95b104244961d05013111\nType ID: 60bc4e22c0a8010e01f074cbe6bd73c3", "arrows": {"to": {"enabled": true, "scaleFactor": 0.8}}, "width": 2, "color": {"color": "#94A3B8", "highlight": "#0F172A", "hover": "#334155"}, "smooth": {"enabled": true, "type": "curvedCW", "roundness": 0.12}}, {"from": "92e3940ec3c95b104244961d05013112", "to": "51e3540ec3c95b104244961d05013156", "label": "", "title": "Runs on::Runs\nRelationship ID: e4f3d40ec3c95b104244961d05013168\nType ID: 60bc4e22c0a8010e01f074cbe6bd73c3", "arrows": {"to": {"enabled": true, "scaleFactor": 0.8}}, "width": 2, "color": {"color": "#94A3B8", "highlight": "#0F172A", "hover": "#334155"}, "smooth": {"enabled": true, "type": "curvedCW", "roundness": 0.12}}, {"from": "c6e3540ec3c95b104244961d050131eb", "to": "39e3540ec3c95b104244961d050131e5", "label": "", "title": "Depends on::Used by\nRelationship ID: 0fe3940ec3c95b104244961d050131a9\nType ID: 1a9cb166f1571100a92eb60da2bce5c5", "arrows": {"to": {"enabled": true, "scaleFactor": 0.8}}, "width": 2, "color": {"color": "#94A3B8", "highlight": "#0F172A", "hover": "#334155"}, "smooth": {"enabled": true, "type": "curvedCW", "roundness": 0.12}}, {"from": "c6e3540ec3c95b104244961d050131eb", "to": "92e3940ec3c95b104244961d05013112", "label": "", "title": "Depends on::Used by\nRelationship ID: 53e3940ec3c95b104244961d050131cb\nType ID: 1a9cb166f1571100a92eb60da2bce5c5", "arrows": {"to": {"enabled": true, "scaleFactor": 0.8}}, "width": 2, "color": {"color": "#94A3B8", "highlight": "#0F172A", "hover": "#334155"}, "smooth": {"enabled": true, "type": "curvedCW", "roundness": 0.12}}, {"from": "c6e3540ec3c95b104244961d050131eb", "to": "51e3540ec3c95b104244961d05013156", "label": "", "title": "Runs on::Runs\nRelationship ID: c4f3d40ec3c95b104244961d0501313f\nType ID: 60bc4e22c0a8010e01f074cbe6bd73c3", "arrows": {"to": {"enabled": true, "scaleFactor": 0.8}}, "width": 2, "color": {"color": "#94A3B8", "highlight": "#0F172A", "hover": "#334155"}, "smooth": {"enabled": true, "type": "curvedCW", "roundness": 0.12}}, {"from": "c6e3940ec3c95b104244961d0501310a", "to": "51e3540ec3c95b104244961d05013156", "label": "", "title": "Runs on::Runs\nRelationship ID: dcf3540ec3c95b104244961d05013178\nType ID: 60bc4e22c0a8010e01f074cbe6bd73c3", "arrows": {"to": {"enabled": true, "scaleFactor": 0.8}}, "width": 2, "color": {"color": "#94A3B8", "highlight": "#0F172A", "hover": "#334155"}, "smooth": {"enabled": true, "type": "curvedCW", "roundness": 0.12}}]);
+const nodes = new vis.DataSet([{"id": "c6e3940ec3c95b104244961d0501310a", "label": "catalog-db", "title": "catalog-db\nType: Database Instance", "shape": "box", "margin": 18, "widthConstraint": {"minimum": 180}, "color": {"background": "#059669", "border": "#059669", "highlight": {"background": "#059669", "border": "#111827"}}, "font": {"color": "white", "size": 16, "bold": true}, "borderWidth": 1}, {"id": "21e3540ec3c95b104244961d050131a6", "label": "Cmdb Demo Shop", "title": "Cmdb Demo Shop\nType: Service", "shape": "box", "margin": 18, "widthConstraint": {"minimum": 180}, "color": {"background": "#F59E0B", "border": "#F59E0B", "highlight": {"background": "#F59E0B", "border": "#111827"}}, "font": {"color": "white", "size": 16, "bold": true}, "borderWidth": 1}, {"id": "39e3540ec3c95b104244961d050131e5", "label": "cmdb-catalog-service", "title": "cmdb-catalog-service\nType: Application", "shape": "box", "margin": 18, "widthConstraint": {"minimum": 180}, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#111827"}}, "font": {"color": "white", "size": 16, "bold": true}, "borderWidth": 1}, {"id": "21e3540ec3c95b104244961d050131d8", "label": "cmdb-frontend-service", "title": "cmdb-frontend-service\nType: Application", "shape": "box", "margin": 18, "widthConstraint": {"minimum": 180}, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#111827"}}, "font": {"color": "white", "size": 16, "bold": true}, "borderWidth": 1}, {"id": "79e3540ec3c95b104244961d050131df", "label": "cmdb-gateway-service", "title": "cmdb-gateway-service\nType: Application", "shape": "box", "margin": 18, "widthConstraint": {"minimum": 180}, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#111827"}}, "font": {"color": "white", "size": 16, "bold": true}, "borderWidth": 1}, {"id": "c6e3540ec3c95b104244961d050131eb", "label": "cmdb-orders-service", "title": "cmdb-orders-service\nType: Application", "shape": "box", "margin": 18, "widthConstraint": {"minimum": 180}, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#111827"}}, "font": {"color": "white", "size": 16, "bold": true}, "borderWidth": 1}, {"id": "34e3540ec3c95b104244961d0501314a", "label": "minikube-ec2-01", "title": "minikube-ec2-01\nType: Linux Server", "shape": "box", "margin": 18, "widthConstraint": {"minimum": 180}, "color": {"background": "#475569", "border": "#475569", "highlight": {"background": "#475569", "border": "#111827"}}, "font": {"color": "white", "size": 16, "bold": true}, "borderWidth": 1}, {"id": "51e3540ec3c95b104244961d05013156", "label": "Minikube-K8s-Cluster", "title": "Minikube-K8s-Cluster\nType: Cluster", "shape": "box", "margin": 18, "widthConstraint": {"minimum": 180}, "color": {"background": "#7C3AED", "border": "#7C3AED", "highlight": {"background": "#7C3AED", "border": "#111827"}}, "font": {"color": "white", "size": 16, "bold": true}, "borderWidth": 1}, {"id": "92e3940ec3c95b104244961d05013112", "label": "orders-db", "title": "orders-db\nType: Database Instance", "shape": "box", "margin": 18, "widthConstraint": {"minimum": 180}, "color": {"background": "#059669", "border": "#059669", "highlight": {"background": "#059669", "border": "#111827"}}, "font": {"color": "white", "size": 16, "bold": true}, "borderWidth": 1}]);
+const edges = new vis.DataSet([{"from": "21e3540ec3c95b104244961d050131a6", "to": "79e3540ec3c95b104244961d050131df", "arrows": {"to": {"enabled": true, "scaleFactor": 0.8}}, "label": "", "title": "Relationship: Depends on::Used by\nID: 96e3940ec3c95b104244961d05013127", "color": {"color": "#94A3B8", "hover": "#0F172A"}, "width": 2, "smooth": {"enabled": true, "type": "cubicBezier", "roundness": 0.25}}, {"from": "21e3540ec3c95b104244961d050131a6", "to": "21e3540ec3c95b104244961d050131d8", "arrows": {"to": {"enabled": true, "scaleFactor": 0.8}}, "label": "", "title": "Relationship: Depends on::Used by\nID: eae3940ec3c95b104244961d05013158", "color": {"color": "#94A3B8", "hover": "#0F172A"}, "width": 2, "smooth": {"enabled": true, "type": "cubicBezier", "roundness": 0.25}}, {"from": "21e3540ec3c95b104244961d050131d8", "to": "51e3540ec3c95b104244961d05013156", "arrows": {"to": {"enabled": true, "scaleFactor": 0.8}}, "label": "", "title": "Relationship: Runs on::Runs\nID: a7e3940ec3c95b104244961d050131ee", "color": {"color": "#94A3B8", "hover": "#0F172A"}, "width": 2, "smooth": {"enabled": true, "type": "cubicBezier", "roundness": 0.25}}, {"from": "39e3540ec3c95b104244961d050131e5", "to": "c6e3940ec3c95b104244961d0501310a", "arrows": {"to": {"enabled": true, "scaleFactor": 0.8}}, "label": "", "title": "Relationship: Depends on::Used by\nID: d3e3940ec3c95b104244961d050131b4", "color": {"color": "#94A3B8", "hover": "#0F172A"}, "width": 2, "smooth": {"enabled": true, "type": "cubicBezier", "roundness": 0.25}}, {"from": "39e3540ec3c95b104244961d050131e5", "to": "51e3540ec3c95b104244961d05013156", "arrows": {"to": {"enabled": true, "scaleFactor": 0.8}}, "label": "", "title": "Relationship: Runs on::Runs\nID: 48f3d40ec3c95b104244961d05013128", "color": {"color": "#94A3B8", "hover": "#0F172A"}, "width": 2, "smooth": {"enabled": true, "type": "cubicBezier", "roundness": 0.25}}, {"from": "51e3540ec3c95b104244961d05013156", "to": "34e3540ec3c95b104244961d0501314a", "arrows": {"to": {"enabled": true, "scaleFactor": 0.8}}, "label": "", "title": "Relationship: Runs on::Runs\nID: 64f3d40ec3c95b104244961d0501317f", "color": {"color": "#94A3B8", "hover": "#0F172A"}, "width": 2, "smooth": {"enabled": true, "type": "cubicBezier", "roundness": 0.25}}, {"from": "79e3540ec3c95b104244961d050131df", "to": "39e3540ec3c95b104244961d050131e5", "arrows": {"to": {"enabled": true, "scaleFactor": 0.8}}, "label": "", "title": "Relationship: Depends on::Used by\nID: b2e3940ec3c95b104244961d05013163", "color": {"color": "#94A3B8", "hover": "#0F172A"}, "width": 2, "smooth": {"enabled": true, "type": "cubicBezier", "roundness": 0.25}}, {"from": "79e3540ec3c95b104244961d050131df", "to": "c6e3540ec3c95b104244961d050131eb", "arrows": {"to": {"enabled": true, "scaleFactor": 0.8}}, "label": "", "title": "Relationship: Depends on::Used by\nID: bee3940ec3c95b104244961d05013192", "color": {"color": "#94A3B8", "hover": "#0F172A"}, "width": 2, "smooth": {"enabled": true, "type": "cubicBezier", "roundness": 0.25}}, {"from": "79e3540ec3c95b104244961d050131df", "to": "51e3540ec3c95b104244961d05013156", "arrows": {"to": {"enabled": true, "scaleFactor": 0.8}}, "label": "", "title": "Relationship: Runs on::Runs\nID: fbe3d40ec3c95b104244961d05013111", "color": {"color": "#94A3B8", "hover": "#0F172A"}, "width": 2, "smooth": {"enabled": true, "type": "cubicBezier", "roundness": 0.25}}, {"from": "92e3940ec3c95b104244961d05013112", "to": "51e3540ec3c95b104244961d05013156", "arrows": {"to": {"enabled": true, "scaleFactor": 0.8}}, "label": "", "title": "Relationship: Runs on::Runs\nID: e4f3d40ec3c95b104244961d05013168", "color": {"color": "#94A3B8", "hover": "#0F172A"}, "width": 2, "smooth": {"enabled": true, "type": "cubicBezier", "roundness": 0.25}}, {"from": "c6e3540ec3c95b104244961d050131eb", "to": "39e3540ec3c95b104244961d050131e5", "arrows": {"to": {"enabled": true, "scaleFactor": 0.8}}, "label": "", "title": "Relationship: Depends on::Used by\nID: 0fe3940ec3c95b104244961d050131a9", "color": {"color": "#94A3B8", "hover": "#0F172A"}, "width": 2, "smooth": {"enabled": true, "type": "cubicBezier", "roundness": 0.25}}, {"from": "c6e3540ec3c95b104244961d050131eb", "to": "92e3940ec3c95b104244961d05013112", "arrows": {"to": {"enabled": true, "scaleFactor": 0.8}}, "label": "", "title": "Relationship: Depends on::Used by\nID: 53e3940ec3c95b104244961d050131cb", "color": {"color": "#94A3B8", "hover": "#0F172A"}, "width": 2, "smooth": {"enabled": true, "type": "cubicBezier", "roundness": 0.25}}, {"from": "c6e3540ec3c95b104244961d050131eb", "to": "51e3540ec3c95b104244961d05013156", "arrows": {"to": {"enabled": true, "scaleFactor": 0.8}}, "label": "", "title": "Relationship: Runs on::Runs\nID: c4f3d40ec3c95b104244961d0501313f", "color": {"color": "#94A3B8", "hover": "#0F172A"}, "width": 2, "smooth": {"enabled": true, "type": "cubicBezier", "roundness": 0.25}}, {"from": "c6e3940ec3c95b104244961d0501310a", "to": "51e3540ec3c95b104244961d05013156", "arrows": {"to": {"enabled": true, "scaleFactor": 0.8}}, "label": "", "title": "Relationship: Runs on::Runs\nID: dcf3540ec3c95b104244961d05013178", "color": {"color": "#94A3B8", "hover": "#0F172A"}, "width": 2, "smooth": {"enabled": true, "type": "cubicBezier", "roundness": 0.25}}]);
 
 const network = new vis.Network(
   document.getElementById("network"),
-  { nodes, edges },
+  {nodes, edges},
   {
-    physics: { enabled: false },
-    layout: { improvedLayout: false },
+    layout: {
+      hierarchical: {
+        enabled: true,
+        direction: "LR",
+        sortMethod: "directed",
+        levelSeparation: 300,
+        nodeSpacing: 190,
+        treeSpacing: 250,
+        blockShifting: true,
+        edgeMinimization: true,
+        parentCentralization: true
+      }
+    },
+    physics: {enabled: false},
     interaction: {
       hover: true,
       dragNodes: false,
       dragView: true,
       zoomView: true,
-      navigationButtons: true,
-      keyboard: true
+      navigationButtons: true
     },
-    nodes: { shadow: true },
-    edges: { selectionWidth: 2 }
+    edges: {selectionWidth: 2}
   }
 );
-
-network.moveTo({
-  position: { x: 250, y: 0 },
-  scale: 0.62,
-  animation: false
-});
+network.fit({animation: true});
 </script>
 </body>
 </html>

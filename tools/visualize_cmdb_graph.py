@@ -7,92 +7,50 @@ output = Path("servicenow-graph/cmdb-graph.html")
 with source.open() as f:
     graph = json.load(f)
 
-# Wide, layered layout. These positions affect appearance only.
-positions = {
-    "Cmdb Demo Shop": (-1100, 0),
-
-    "cmdb-frontend-service": (-450, -330),
-    "cmdb-gateway-service": (-450, -110),
-    "cmdb-catalog-service": (-450, 110),
-    "cmdb-orders-service": (-450, 330),
-
-    "catalog-db": (300, -160),
-    "orders-db": (300, 220),
-
-    "Minikube-K8s-Cluster": (1000, 30),
-    "minikube-ec2-01": (1650, 30),
-}
-
-styles = {
-    "Service": ("#F59E0B", "Business Service"),
-    "Application": ("#2563EB", "Application"),
-    "Database Instance": ("#059669", "Database"),
-    "Cluster": ("#7C3AED", "Kubernetes Cluster"),
-    "Linux Server": ("#475569", "Infrastructure"),
+colors = {
+    "Service": "#F59E0B",
+    "Application": "#2563EB",
+    "Database Instance": "#059669",
+    "Cluster": "#7C3AED",
+    "Linux Server": "#475569",
 }
 
 nodes = []
-
 for n in graph["nodes"]:
-    label = n["label"]
     node_type = n.get("type", "")
-    x, y = positions.get(label, (0, 0))
-    color, category = styles.get(node_type, ("#64748B", node_type))
+    color = colors.get(node_type, "#64748B")
 
     nodes.append({
         "id": n["id"],
-        "label": label,
-        "title": f"{label}\nCategory: {category}\nCMDB type: {node_type}",
-        "x": x,
-        "y": y,
-        "fixed": {"x": True, "y": True},
+        "label": n["label"],
+        "title": f'{n["label"]}\nType: {node_type}',
         "shape": "box",
         "margin": 18,
-        "widthConstraint": {"minimum": 190},
-        "borderWidth": 2,
+        "widthConstraint": {"minimum": 180},
         "color": {
             "background": color,
             "border": color,
             "highlight": {"background": color, "border": "#111827"}
         },
-        "font": {
-            "color": "#FFFFFF",
-            "size": 17,
-            "bold": True
-        }
+        "font": {"color": "white", "size": 16, "bold": True},
+        "borderWidth": 1
     })
 
 edges = []
-
 for e in graph["links"]:
-    relation = e.get("relation", "")
-    short_label = (
-        "Depends on" if relation.startswith("Depends on")
-        else "Runs on" if relation.startswith("Runs on")
-        else relation
-    )
-
     edges.append({
         "from": e["source"],
         "to": e["target"],
+        "arrows": {"to": {"enabled": True, "scaleFactor": 0.8}},
         "label": "",
         "title": (
-            f"{relation}\n"
-            f"Relationship ID: {e.get('id', {}).get('value', '')}\n"
-            f"Type ID: {e.get('relationship_type_id', '')}"
+            f'Relationship: {e["relation"]}\n'
+            f'ID: {e.get("id", {}).get("value", "")}'
         ),
-        "arrows": {"to": {"enabled": True, "scaleFactor": 0.8}},
+        "color": {"color": "#94A3B8", "hover": "#0F172A"},
         "width": 2,
-        "color": {
-            "color": "#94A3B8",
-            "highlight": "#0F172A",
-            "hover": "#334155"
-        },
-        "smooth": {
-            "enabled": True,
-            "type": "curvedCW",
-            "roundness": 0.12
-        }
+        "smooth": {"enabled": True, "type": "cubicBezier",
+                   "roundness": 0.25}
     })
 
 html = """
@@ -101,111 +59,75 @@ html = """
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ServiceNow CMDB - Dependency Architecture</title>
+<title>ServiceNow CMDB Dependency Graph</title>
 <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
 <style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  color: #0f172a;
-  background: #f8fafc;
-}
-header {
-  background: white;
-  padding: 22px 30px 16px;
-  border-bottom: 1px solid #e2e8f0;
-}
-h1 { margin: 0 0 7px; font-size: 25px; }
-.subtitle { color: #64748b; font-size: 14px; }
-.summary {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 14px 30px;
-  background: white;
-  border-bottom: 1px solid #e2e8f0;
-}
-.stat {
-  background: #f1f5f9;
-  padding: 8px 14px;
-  border-radius: 7px;
-  font-size: 13px;
-}
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 22px;
-  padding: 15px 30px;
-  background: white;
-}
-.legend-item { display: flex; align-items: center; gap: 8px; font-size: 13px; }
-.dot { width: 12px; height: 12px; border-radius: 3px; }
-#network {
-  height: calc(100vh - 175px);
-  min-height: 620px;
-  width: 100%;
-  background: #f8fafc;
-}
-footer {
-  padding: 10px 30px;
-  font-size: 12px;
-  color: #64748b;
-  background: white;
-  border-top: 1px solid #e2e8f0;
-}
+body { margin:0; font-family:Arial,sans-serif; background:#f8fafc; }
+header { padding:22px 30px; background:white; border-bottom:1px solid #ddd; }
+h1 { margin:0 0 7px; font-size:24px; }
+p { margin:0; color:#64748b; }
+.stats, .legend { display:flex; gap:22px; flex-wrap:wrap;
+  padding:14px 30px; background:white; border-bottom:1px solid #ddd; }
+.stats span, .legend span { font-size:13px; }
+.dot { display:inline-block; width:11px; height:11px;
+  border-radius:3px; margin-right:6px; }
+#network { height:calc(100vh - 170px); min-height:600px; }
+footer { padding:10px 30px; color:#64748b; background:white; font-size:12px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>ServiceNow CMDB Dependency Architecture</h1>
-  <div class="subtitle">Application, database and infrastructure relationships</div>
+<h1>ServiceNow CMDB Dependency Graph</h1>
+<p>Application and infrastructure relationship visualization</p>
 </header>
-<div class="summary">
-  <div class="stat">Configuration Items: <b>9</b></div>
-  <div class="stat">Relationships: <b>14</b></div>
-  <div class="stat">Source: <b>ServiceNow CMDB</b></div>
+<div class="stats">
+<span>Configuration Items: <b>9</b></span>
+<span>Relationships: <b>14</b></span>
+<span>Source: <b>ServiceNow CMDB</b></span>
 </div>
 <div class="legend">
-  <div class="legend-item"><span class="dot" style="background:#F59E0B"></span>Business Service</div>
-  <div class="legend-item"><span class="dot" style="background:#2563EB"></span>Application</div>
-  <div class="legend-item"><span class="dot" style="background:#059669"></span>Database</div>
-  <div class="legend-item"><span class="dot" style="background:#7C3AED"></span>Kubernetes Cluster</div>
-  <div class="legend-item"><span class="dot" style="background:#475569"></span>Infrastructure</div>
+<span><i class="dot" style="background:#F59E0B"></i>Business Service</span>
+<span><i class="dot" style="background:#2563EB"></i>Application</span>
+<span><i class="dot" style="background:#059669"></i>Database</span>
+<span><i class="dot" style="background:#7C3AED"></i>Kubernetes</span>
+<span><i class="dot" style="background:#475569"></i>Infrastructure</span>
 </div>
 <div id="network"></div>
-<footer>
-  Hover over a connection to inspect its ServiceNow relationship.
-  Drag to pan; use the mouse wheel to zoom.
-</footer>
+<footer>Hover over a connection to inspect its ServiceNow relationship.
+Use mouse wheel to zoom and drag to pan.</footer>
 <script>
 const nodes = new vis.DataSet(NODES);
 const edges = new vis.DataSet(EDGES);
 
 const network = new vis.Network(
   document.getElementById("network"),
-  { nodes, edges },
+  {nodes, edges},
   {
-    physics: { enabled: false },
-    layout: { improvedLayout: false },
+    layout: {
+      hierarchical: {
+        enabled: true,
+        direction: "LR",
+        sortMethod: "directed",
+        levelSeparation: 300,
+        nodeSpacing: 190,
+        treeSpacing: 250,
+        blockShifting: true,
+        edgeMinimization: true,
+        parentCentralization: true
+      }
+    },
+    physics: {enabled: false},
     interaction: {
       hover: true,
       dragNodes: false,
       dragView: true,
       zoomView: true,
-      navigationButtons: true,
-      keyboard: true
+      navigationButtons: true
     },
-    nodes: { shadow: true },
-    edges: { selectionWidth: 2 }
+    edges: {selectionWidth: 2}
   }
 );
-
-network.moveTo({
-  position: { x: 250, y: 0 },
-  scale: 0.62,
-  animation: false
-});
+network.fit({animation: true});
 </script>
 </body>
 </html>
@@ -215,7 +137,6 @@ html = html.replace("NODES", json.dumps(nodes))
 html = html.replace("EDGES", json.dumps(edges))
 output.write_text(html)
 
-print("CMDB visualization updated.")
-print(f"Nodes: {len(nodes)}")
-print(f"Relationships: {len(edges)}")
+print("Hierarchical CMDB visualization generated.")
+print(f"Nodes: {len(nodes)} | Relationships: {len(edges)}")
 print(f"Output: {output}")
