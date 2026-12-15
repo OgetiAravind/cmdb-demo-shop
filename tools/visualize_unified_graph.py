@@ -5,11 +5,8 @@ from pathlib import Path
 SOURCE = Path("unified-graph/unified-graph.json")
 OUTPUT = Path("unified-graph/unified-graph.html")
 
-with SOURCE.open() as f:
+with SOURCE.open(encoding="utf-8") as f:
     graph = json.load(f)
-
-nodes = []
-edges = []
 
 COLORS = {
     "Service": "#F59E0B",
@@ -22,55 +19,57 @@ COLORS = {
     "rationale": "#EC4899",
 }
 
-# Build graph nodes
-for n in graph["nodes"]:
-    domain = n.get("node_domain", "")
-    label = n.get("label", n["id"])
+nodes = []
+edges = []
+
+# Build application and infrastructure nodes
+for item in graph["nodes"]:
+    domain = item.get("node_domain", "")
+    label = item.get("label", item["id"])
 
     if domain == "infrastructure":
-        node_type = n.get("type", "Infrastructure")
-        color = COLORS.get(node_type, "#64748B")
-        group = node_type
+        ci_type = item.get("type", "Infrastructure")
         layer = "Infrastructure"
+        color = COLORS.get(ci_type, "#64748B")
+        group = ci_type
 
         attributes = {
             "Layer": layer,
             "CI Name": label,
-            "CI Class": node_type,
-            "Source System": n.get("source_system"),
-            "Original CI ID": n.get("source_id"),
-            **n.get("attributes", {}),
+            "CI Class": ci_type,
+            "Source System": item.get("source_system"),
+            "Original CI ID": item.get("source_id"),
+            **item.get("attributes", {}),
         }
 
-        shape = "box"
-        size = 28
+        shape, size = "box", 25
 
     else:
-        file_type = n.get("file_type", "code")
+        file_type = item.get("file_type", "code")
+        layer = "Application"
         color = COLORS.get(file_type, "#2563EB")
         group = file_type.capitalize()
-        layer = "Application"
 
         attributes = {
             "Layer": layer,
-            "Source System": n.get("source_system"),
-            "Original Graphify ID": n.get("source_id"),
+            "Source System": item.get("source_system"),
+            "Original Graphify ID": item.get("source_id"),
         }
 
         attributes.update({
-            k: v for k, v in n.items()
-            if k not in {
+            key: value for key, value in item.items()
+            if key not in {
                 "id", "label", "source_id",
                 "source_system", "node_domain"
             }
         })
 
-        shape = "dot"
-        size = 13 if file_type == "code" else 18
+        shape, size = "dot", 12 if file_type == "code" else 17
 
     nodes.append({
-        "id": n["id"],
+        "id": item["id"],
         "label": label,
+        "title": label,
         "group": group,
         "layer": layer,
         "shape": shape,
@@ -80,12 +79,12 @@ for n in graph["nodes"]:
             "border": color,
             "highlight": {
                 "background": color,
-                "border": "#111827"
+                "border": "#0F172A"
             }
         },
         "font": {
             "color": "#1E293B",
-            "size": 13,
+            "size": 12,
             "face": "Arial"
         },
         "borderWidth": 2,
@@ -93,69 +92,76 @@ for n in graph["nodes"]:
     })
 
 
-# Build graph relationships
-for e in graph["links"]:
-    relation = e.get("relation", "related_to")
+# Build relationships and identify their layers
+for item in graph["links"]:
+    relation = item.get("relation", "related_to")
+
     is_bridge = relation == "IMPLEMENTED_BY"
-    is_cmdb = e.get("source_system") == "servicenow_cmdb"
+    is_cmdb = item.get("source_system") == "servicenow_cmdb"
+
+    edge_layer = (
+        "Integration" if is_bridge
+        else "Infrastructure" if is_cmdb
+        else "Application"
+    )
 
     edges.append({
-        "id": e["id"],
-        "from": e["source"],
-        "to": e["target"],
+        "id": item["id"],
+        "from": item["source"],
+        "to": item["target"],
         "relation": relation,
-        "layer": (
-            "Integration" if is_bridge
-            else "Infrastructure" if is_cmdb
-            else "Application"
-        ),
+        "layer": edge_layer,
         "label": relation if is_bridge else "",
         "title": relation,
-        "arrows": {"to": {"enabled": True}},
+        "arrows": {
+            "to": {"enabled": True, "scaleFactor": 0.65}
+        },
         "color": (
             "#DC2626" if is_bridge
             else "#8B5CF6" if is_cmdb
-            else "#94A3B8"
+            else "#A8B3C2"
         ),
-        "width": 3 if is_bridge else 1.4,
+        "width": 3 if is_bridge else (
+            1.8 if is_cmdb else 1
+        ),
         "dashes": is_bridge,
-        "smooth": {"enabled": True, "type": "dynamic"},
+        "smooth": {
+            "enabled": True,
+            "type": "continuous"
+        },
     })
 
 
-# Validate graph
-node_ids = {n["id"] for n in nodes}
+# Validate graph integrity
+node_ids = {node["id"] for node in nodes}
 
 if len(node_ids) != len(nodes):
     raise ValueError("Duplicate node IDs found")
 
 for edge in edges:
     if edge["from"] not in node_ids or edge["to"] not in node_ids:
-        raise ValueError(f"Invalid edge: {edge}")
+        raise ValueError(f"Invalid relationship endpoint: {edge}")
 
 
 # HTML visualizer
 html = r"""
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
-<title>Unified Application and Infrastructure Explorer</title>
+<title>Unified Application + Infrastructure Graph</title>
 
 <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
 
 <style>
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 html, body {
     width: 100%;
     height: 100%;
     margin: 0;
-    padding: 0;
     overflow: hidden;
 }
 
@@ -163,32 +169,31 @@ body {
     display: flex;
     flex-direction: column;
     font-family: Arial, sans-serif;
-    background: #f1f5f9;
     color: #1e293b;
+    background: #f8fafc;
 }
 
 header {
     flex: 0 0 auto;
-    padding: 15px 22px;
-    background: #0f172a;
+    padding: 13px 20px;
     color: white;
+    background: #0f172a;
 }
 
-header h2 {
-    margin: 0 0 5px;
-    font-size: 21px;
+h2 {
+    margin: 0 0 4px;
+    font-size: 20px;
 }
 
-header p {
-    margin: 0;
+.subtitle {
     color: #cbd5e1;
-    font-size: 13px;
+    font-size: 12px;
 }
 
 .stats {
-    margin-top: 10px;
+    margin-top: 8px;
     color: #cbd5e1;
-    font-size: 13px;
+    font-size: 12px;
 }
 
 .toolbar {
@@ -196,38 +201,40 @@ header p {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 9px;
-    padding: 11px 16px;
+    gap: 8px;
+    padding: 10px 14px;
     background: white;
     border-bottom: 1px solid #e2e8f0;
 }
 
-input, button, select {
-    padding: 9px 12px;
+input, select, button {
+    padding: 9px 11px;
     border: 1px solid #cbd5e1;
     border-radius: 7px;
     background: white;
     font-size: 13px;
 }
 
-input {
-    min-width: 200px;
-}
+input { min-width: 210px; }
 
 button {
     cursor: pointer;
     color: #334155;
 }
 
-button:hover {
-    background: #eff6ff;
+button:hover { background: #eff6ff; }
+
+button.active {
+    color: white;
+    background: #1d4ed8;
+    border-color: #1d4ed8;
 }
 
 main {
     flex: 1 1 auto;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 340px;
     min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
     overflow: hidden;
 }
 
@@ -236,21 +243,20 @@ main {
     height: 100%;
     min-width: 0;
     min-height: 0;
-    position: relative;
     overflow: hidden;
     background: #f8fafc;
 }
 
 #details {
     min-height: 0;
-    padding: 20px;
     overflow-y: auto;
+    padding: 18px;
     background: white;
     border-left: 1px solid #e2e8f0;
 }
 
 .panel-title {
-    font-size: 18px;
+    font-size: 17px;
     font-weight: bold;
     overflow-wrap: anywhere;
 }
@@ -258,37 +264,37 @@ main {
 .muted {
     color: #64748b;
     font-size: 12px;
-    margin-top: 6px;
+    margin-top: 5px;
 }
 
 .section-title {
-    font-size: 12px;
+    margin: 20px 0 8px;
+    color: #64748b;
+    font-size: 11px;
     font-weight: bold;
     text-transform: uppercase;
-    color: #64748b;
-    margin: 23px 0 9px;
+    letter-spacing: .5px;
 }
 
 .attribute {
-    padding: 9px 0;
-    border-bottom: 1px solid #e2e8f0;
+    padding: 8px 0;
+    border-bottom: 1px solid #eef2f7;
     overflow-wrap: anywhere;
 }
 
-.attribute .key {
-    font-size: 11px;
+.key {
     color: #64748b;
+    font-size: 11px;
 }
 
-.attribute .value {
-    font-size: 13px;
-    margin-top: 4px;
+.value {
+    margin-top: 3px;
+    font-size: 12px;
 }
 
-.card {
-    padding: 10px;
-    margin: 7px 0;
-    background: #f8fafc;
+.rel {
+    margin: 6px 0;
+    padding: 9px;
     border: 1px solid #e2e8f0;
     border-radius: 7px;
     font-size: 12px;
@@ -299,36 +305,37 @@ main {
     flex: 0 0 auto;
     display: flex;
     flex-wrap: wrap;
-    gap: 13px;
-    padding: 10px 18px;
+    gap: 12px;
+    padding: 9px 14px;
     background: white;
     border-top: 1px solid #e2e8f0;
 }
 
 .legend span {
-    font-size: 11px;
     color: #475569;
+    font-size: 11px;
 }
 
 .dot {
     display: inline-block;
-    height: 10px;
-    width: 10px;
-    border-radius: 50%;
+    width: 9px;
+    height: 9px;
     margin-right: 5px;
+    border-radius: 50%;
 }
 
 .empty {
-    padding: 35px 10px;
+    padding: 30px 8px;
     text-align: center;
     color: #64748b;
+    font-size: 13px;
     line-height: 1.6;
 }
 
-@media(max-width: 850px) {
+@media(max-width: 800px) {
     main {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: minmax(0, 65fr) minmax(150px, 35fr);
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(0, 62fr) minmax(150px, 38fr);
     }
 
     #details {
@@ -344,30 +351,43 @@ main {
 <header>
     <h2>Unified Application + Infrastructure Graph</h2>
 
-    <p>
-        Graphify Application Context + ServiceNow CMDB + Integration Layer
-    </p>
+    <div class="subtitle">
+        Graphify application context integrated with ServiceNow CMDB
+    </div>
 
     <div class="stats">
-        <b>NODE_COUNT</b> Nodes |
-        <b>EDGE_COUNT</b> Relationships |
+        <b>NODE_COUNT</b> nodes |
+        <b>EDGE_COUNT</b> relationships |
         <span id="visible-count"></span>
     </div>
 </header>
 
-<div class="toolbar" role="toolbar" aria-label="Graph controls">
+<div class="toolbar" role="toolbar" aria-label="Graph views">
 
-    <input id="search" placeholder="Search nodes..." aria-label="Search nodes">
+    <button class="view-btn active" data-view="All">
+        Unified Overview
+    </button>
 
-    <select id="layer-filter" aria-label="Filter graph layer">
-        <option value="All">All layers</option>
-        <option value="Application">Application</option>
-        <option value="Infrastructure">Infrastructure</option>
-        <option value="Integration">Integration</option>
-    </select>
+    <button class="view-btn" data-view="Application">
+        Application
+    </button>
 
-    <button onclick="resetGraph()">Reset</button>
-    <button onclick="network.fit({animation:true})">Fit graph</button>
+    <button class="view-btn" data-view="Infrastructure">
+        Infrastructure
+    </button>
+
+    <button class="view-btn" data-view="Integration">
+        Integration
+    </button>
+
+    <input
+        id="search"
+        placeholder="Search visible nodes..."
+        aria-label="Search visible nodes"
+    >
+
+    <button id="reset">Reset</button>
+    <button id="fit">Fit graph</button>
 
 </div>
 
@@ -376,30 +396,22 @@ main {
     <div id="network"></div>
 
     <aside id="details">
-
         <div class="empty">
-            <h3>Unified Graph Explorer</h3>
-
-            Select any node to inspect its attributes and relationships.
-
-            <p>
-                Use the layer filter to explore application and infrastructure separately.
-            </p>
+            <b>Unified Graph Explorer</b>
+            <p>Select a node to inspect its attributes and connected relationships.</p>
+            <p>Use the view buttons to explore each layer separately.</p>
         </div>
-
     </aside>
 
 </main>
 
 <div class="legend">
-
     <span><i class="dot" style="background:#2563EB"></i>Application code</span>
     <span><i class="dot" style="background:#F59E0B"></i>Business service</span>
     <span><i class="dot" style="background:#10B981"></i>Database</span>
     <span><i class="dot" style="background:#8B5CF6"></i>Kubernetes cluster</span>
     <span><i class="dot" style="background:#64748B"></i>EC2 server</span>
-    <span><i class="dot" style="background:#DC2626"></i>Integration bridge</span>
-
+    <span><i class="dot" style="background:#DC2626"></i>IMPLEMENTED_BY bridge</span>
 </div>
 
 <script>
@@ -407,8 +419,12 @@ main {
 const allNodes = NODE_DATA;
 const allEdges = EDGE_DATA;
 
-const nodes = new vis.DataSet(allNodes);
-const edges = new vis.DataSet(allEdges);
+const nodeById = new Map(allNodes.map(n => [n.id, n]));
+
+const nodes = new vis.DataSet([]);
+const edges = new vis.DataSet([]);
+
+let currentView = "All";
 
 const network = new vis.Network(
     document.getElementById("network"),
@@ -417,17 +433,25 @@ const network = new vis.Network(
         autoResize: true,
 
         nodes: {
-            shadow: true,
+            shadow: {
+                enabled: true,
+                color: "rgba(15,23,42,.16)",
+                size: 8,
+                x: 2,
+                y: 3
+            },
             borderWidth: 2
         },
 
         edges: {
             font: {
-                size: 10,
-                align: "middle"
+                size: 9,
+                align: "middle",
+                background: "rgba(248,250,252,.8)"
             },
             smooth: {
-                enabled: true
+                enabled: true,
+                type: "continuous"
             }
         },
 
@@ -436,45 +460,42 @@ const network = new vis.Network(
             solver: "forceAtlas2Based",
 
             forceAtlas2Based: {
-                gravitationalConstant: -80,
+                gravitationalConstant: -100,
                 centralGravity: 0.012,
-                springLength: 140,
-                springConstant: 0.05,
-                damping: 0.7,
+                springLength: 145,
+                springConstant: 0.04,
+                damping: 0.75,
                 avoidOverlap: 1
             },
 
             stabilization: {
                 enabled: true,
-                iterations: 300
+                iterations: 250
             }
         },
 
         interaction: {
             hover: true,
+            tooltipDelay: 120,
             navigationButtons: true,
             keyboard: true,
-            tooltipDelay: 150
+            hideEdgesOnDrag: true
         }
     }
 );
 
 
 network.once("stabilizationIterationsDone", () => {
-
     network.setOptions({
-        physics: {
-            enabled: false
-        }
+        physics: {enabled: false}
     });
 
     network.fit({
         animation: {
-            duration: 700,
+            duration: 500,
             easingFunction: "easeInOutQuad"
         }
     });
-
 });
 
 
@@ -489,44 +510,130 @@ function escapeHtml(value) {
 }
 
 
-function showDetails(id) {
+function getVisibleData() {
 
-    const node = nodes.get(id);
+    const query = document
+        .getElementById("search")
+        .value.toLowerCase().trim();
+
+    let visible;
+
+    if (currentView === "All") {
+        visible = allNodes;
+
+    } else if (currentView === "Integration") {
+
+        const bridgeEdges = allEdges.filter(
+            e => e.layer === "Integration"
+        );
+
+        const ids = new Set(
+            bridgeEdges.flatMap(e => [e.from, e.to])
+        );
+
+        visible = allNodes.filter(n => ids.has(n.id));
+
+    } else {
+
+        visible = allNodes.filter(
+            n => n.layer === currentView
+        );
+
+    }
+
+    if (query) {
+        visible = visible.filter(n =>
+            JSON.stringify([
+                n.label,
+                n.group,
+                n.attributes
+            ]).toLowerCase().includes(query)
+        );
+    }
+
+    const ids = new Set(visible.map(n => n.id));
+
+    const visibleEdges = allEdges.filter(e =>
+        ids.has(e.from) &&
+        ids.has(e.to) &&
+        (
+            currentView === "All" ||
+            (
+                currentView === "Integration"
+                ? e.layer === "Integration"
+                : e.layer === currentView
+            )
+        )
+    );
+
+    return {visible, visibleEdges};
+}
+
+
+function renderView() {
+
+    const {visible, visibleEdges} = getVisibleData();
+
+    nodes.clear();
+    edges.clear();
+
+    nodes.add(visible);
+    edges.add(visibleEdges);
+
+    document.getElementById("visible-count").textContent =
+        `${visible.length} visible nodes, ${visibleEdges.length} visible relationships`;
+
+    network.unselectAll();
+
+    network.fit({
+        animation: {
+            duration: 450,
+            easingFunction: "easeInOutQuad"
+        }
+    });
+
+    document.getElementById("details").innerHTML = `
+        <div class="empty">
+            <b>${escapeHtml(
+                currentView === "All"
+                    ? "Unified Overview"
+                    : currentView + " View"
+            )}</b>
+
+function showDetails(id) {
 
     if (!node) return;
 
-    const incoming = edges.get({
-        filter: e => e.to === id
-    });
-
-    const outgoing = edges.get({
-        filter: e => e.from === id
-    });
+    const incoming = allEdges.filter(e => e.to === id);
 
     const attributes = Object.entries(node.attributes || {})
-        .filter(([k, v]) => v !== null && v !== "")
-        .map(([k, v]) => `
+        .filter(([, value]) => value !== null && value !== "")
+        .map(([key, value]) => `
             <div class="attribute">
-                <div class="key">${escapeHtml(k)}</div>
+                <div class="key">${escapeHtml(key)}</div>
                 <div class="value">${escapeHtml(
-                    typeof v === "object" ? JSON.stringify(v) : v
+                    typeof value === "object"
+                        ? JSON.stringify(value)
+                        : value
                 )}</div>
             </div>
         `).join("");
 
 
-    function relationshipCard(e, incomingDirection) {
+    function relationshipCard(edge, incomingDirection) {
 
-        const other = nodes.get(
-            incomingDirection ? e.from : e.to
+        const other = nodeById.get(
+            incomingDirection ? edge.from : edge.to
         );
 
         if (!other) return "";
 
         return `
-            <div class="card">
+            <div class="rel">
                 <b>${escapeHtml(other.label)}</b>
-                <div class="muted">${escapeHtml(e.relation)}</div>
+                <div class="muted">
+                    ${escapeHtml(edge.relation)}
+                </div>
             </div>
         `;
     }
@@ -539,7 +646,7 @@ function showDetails(id) {
         </div>
 
         <div class="muted">
-            ${escapeHtml(node.layer)} | ${escapeHtml(node.group)}
+            ${escapeHtml(node.layer)} · ${escapeHtml(node.group)}
         </div>
 
         <div class="section-title">Attributes</div>
@@ -568,116 +675,53 @@ function showDetails(id) {
 
 
 network.on("click", params => {
-
     if (params.nodes.length) {
         showDetails(params.nodes[0]);
     }
+});
+
+
+document.querySelectorAll(".view-btn").forEach(button => {
+
+    button.addEventListener("click", () => {
+
+        currentView = button.dataset.view;
+
+        document.getElementById("search").value = "";
+
+        renderView();
+
+    });
 
 });
 
 
-function applyFilters() {
-
-    const query = document
-        .getElementById("search")
-        .value.toLowerCase().trim();
-
-    const layer = document.getElementById("layer-filter").value;
-
-    const matchingNodes = allNodes.filter(n => {
-
-        const searchText = JSON.stringify([
-            n.label,
-            n.group,
-            n.layer,
-            n.attributes
-        ]).toLowerCase();
-
-        return (!query || searchText.includes(query)) &&
-            (layer === "All" || n.layer === layer);
-
-    });
-
-    const ids = new Set(
-        matchingNodes.map(n => n.id)
-    );
-
-    const matchingEdges = allEdges.filter(e => {
-
-        const endpointsVisible =
-            ids.has(e.from) && ids.has(e.to);
-
-        const layerVisible =
-            layer === "All" ||
-            e.layer === layer ||
-            e.layer === "Integration";
-
-        return endpointsVisible && layerVisible;
-
-    });
-
-    nodes.clear();
-    edges.clear();
-
-    nodes.add(matchingNodes);
-    edges.add(matchingEdges);
-
-    document.getElementById("visible-count").textContent =
-        matchingNodes.length + " visible nodes";
-
-    network.fit({
-        animation: true
-    });
-
-}
-
-
 document.getElementById("search").addEventListener(
     "input",
-    applyFilters
-);
-
-document.getElementById("layer-filter").addEventListener(
-    "change",
-    applyFilters
+    renderView
 );
 
 
-function resetGraph() {
+document.getElementById("reset").addEventListener("click", () => {
+
+    currentView = "All";
 
     document.getElementById("search").value = "";
-    document.getElementById("layer-filter").value = "All";
 
-    nodes.clear();
-    edges.clear();
+    renderView();
 
-    nodes.add(allNodes);
-    edges.add(allEdges);
-
-    network.unselectAll();
-
-    network.fit({
-        animation: true
-    });
-
-    document.getElementById("visible-count").textContent =
-        allNodes.length + " visible nodes";
-
-    document.getElementById("details").innerHTML = `
-        <div class="empty">
-            <h3>Unified Graph Explorer</h3>
-            Select any node to inspect its details.
-        </div>
-    `;
-
-}
+});
 
 
-document.getElementById("visible-count").textContent =
-    allNodes.length + " visible nodes";
+document.getElementById("fit").addEventListener("click", () => {
+    network.fit({animation: true});
+});
 
 
-/* Recalculate graph size when the browser layout changes. */
+renderView();
+
+
+/* Resize graph when browser layout changes */
 if (window.ResizeObserver) {
 
     const observer = new ResizeObserver(() => {
@@ -698,16 +742,21 @@ window.addEventListener("resize", () => {
 </html>
 """
 
-html = html.replace("NODE_COUNT", str(len(nodes)))
-html = html.replace("EDGE_COUNT", str(len(edges)))
-html = html.replace("NODE_DATA", json.dumps(nodes))
-html = html.replace("EDGE_DATA", json.dumps(edges))
+html = (
+    html.replace("NODE_COUNT", str(len(nodes)))
+        .replace("EDGE_COUNT", str(len(edges)))
+        .replace("NODE_DATA", json.dumps(nodes))
+        .replace("EDGE_DATA", json.dumps(edges))
+)
 
 OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-OUTPUT.write_text(html)
+OUTPUT.write_text(html, encoding="utf-8")
 
 print("Unified Graph Explorer generated successfully.")
 print("Nodes:", len(nodes))
 print("Relationships:", len(edges))
+print(
+    "Integration bridges:",
+    sum(1 for e in edges if e["layer"] == "Integration")
+)
 print("Output:", OUTPUT)
-
