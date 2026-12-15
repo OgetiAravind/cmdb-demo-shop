@@ -23,9 +23,8 @@ for n in graph["nodes"]:
         "CI Name": n.get("label"),
         "CI Class": node_type,
         "Sys ID": n.get("id"),
-        "IP Address": n.get("ip_address") or "Not available",
-        "Operational Status": n.get("operational_status") or "Not available",
-        "Source": n.get("source", "ServiceNow CMDB")
+        "Source": n.get("source", "ServiceNow CMDB"),
+        **n.get("attributes", {})
     }
 
     nodes.append({
