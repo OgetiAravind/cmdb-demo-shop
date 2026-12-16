@@ -585,13 +585,6 @@ function renderView() {
 
     network.unselectAll();
 
-    network.fit({
-        animation: {
-            duration: 450,
-            easingFunction: "easeInOutQuad"
-        }
-    });
-
     document.getElementById("details").innerHTML = `
         <div class="empty">
             <b>${escapeHtml(
@@ -602,12 +595,20 @@ function renderView() {
             <p>Select a node to inspect its attributes and relationships.</p>
         </div>
     `;
+
+    network.fit({
+        animation: {
+            duration: 450,
+            easingFunction: "easeInOutQuad"
+        }
+    });
 }
 
 
 function showDetails(id) {
 
     const node = nodeById.get(id);
+
     if (!node) return;
 
     const incoming = allEdges.filter(e => e.to === id);
@@ -677,7 +678,6 @@ function showDetails(id) {
     `;
 
     network.selectNodes([id]);
-
 }
 
 
