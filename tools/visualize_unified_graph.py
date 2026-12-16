@@ -599,12 +599,19 @@ function renderView() {
                     ? "Unified Overview"
                     : currentView + " View"
             )}</b>
+            <p>Select a node to inspect its attributes and relationships.</p>
+        </div>
+    `;
+}
+
 
 function showDetails(id) {
 
+    const node = nodeById.get(id);
     if (!node) return;
 
     const incoming = allEdges.filter(e => e.to === id);
+    const outgoing = allEdges.filter(e => e.from === id);
 
     const attributes = Object.entries(node.attributes || {})
         .filter(([, value]) => value !== null && value !== "")
@@ -687,6 +694,10 @@ document.querySelectorAll(".view-btn").forEach(button => {
 
         currentView = button.dataset.view;
 
+        document.querySelectorAll(".view-btn").forEach(item => {
+            item.classList.toggle("active", item === button);
+        });
+
         document.getElementById("search").value = "";
 
         renderView();
@@ -707,6 +718,10 @@ document.getElementById("reset").addEventListener("click", () => {
     currentView = "All";
 
     document.getElementById("search").value = "";
+
+    document.querySelectorAll(".view-btn").forEach(item => {
+        item.classList.toggle("active", item.dataset.view === "All");
+    });
 
     renderView();
 
