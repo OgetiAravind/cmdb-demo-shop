@@ -19,6 +19,20 @@ COLORS = {
     "rationale": "#EC4899",
 }
 
+def normalize_value(value):
+    """Convert ServiceNow reference objects into readable values."""
+    if isinstance(value, dict):
+        if "display_value" in value or "value" in value:
+            return value.get("display_value") or value.get("value") or ""
+        return {
+            key: normalize_value(val)
+            for key, val in value.items()
+        }
+    if isinstance(value, list):
+        return [normalize_value(item) for item in value]
+    return value
+
+
 nodes = []
 edges = []
 
@@ -43,6 +57,21 @@ for item in graph["nodes"]:
         }
 
         shape, size = "box", 25
+
+    elif domain == "incident":
+        layer = "Incidents"
+        color = "#DC2626"
+        group = "Incident"
+
+        raw_attributes = normalize_value(item.get("attributes", {}))
+        attributes = {
+            "Layer": layer,
+            "Source System": item.get("source_system"),
+            "Incident Number": label,
+            **raw_attributes,
+        }
+
+        shape, size = "diamond", 24
 
     else:
         file_type = item.get("file_type", "code")
@@ -88,7 +117,7 @@ for item in graph["nodes"]:
             "face": "Arial"
         },
         "borderWidth": 2,
-        "attributes": attributes,
+        "attributes": normalize_value(attributes),
     })
 
 
@@ -99,8 +128,11 @@ for item in graph["links"]:
     is_bridge = relation == "IMPLEMENTED_BY"
     is_cmdb = item.get("source_system") == "servicenow_cmdb"
 
+    is_incident_edge = relation == "AFFECTS"
+
     edge_layer = (
         "Integration" if is_bridge
+        else "Incidents" if is_incident_edge
         else "Infrastructure" if is_cmdb
         else "Application"
     )
@@ -117,11 +149,11 @@ for item in graph["links"]:
             "to": {"enabled": True, "scaleFactor": 0.65}
         },
         "color": (
-            "#DC2626" if is_bridge
+            "#DC2626" if is_bridge or is_incident_edge
             else "#8B5CF6" if is_cmdb
             else "#A8B3C2"
         ),
-        "width": 3 if is_bridge else (
+        "width": 3 if is_bridge or is_incident_edge else (
             1.8 if is_cmdb else 1
         ),
         "dashes": is_bridge,
@@ -151,7 +183,7 @@ html = r"""
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
-<title>Unified Application + Infrastructure Graph</title>
+<title>Unified Application + Infrastructure + Incidents Graph</title>
 
 <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
 
@@ -349,7 +381,7 @@ main {
 <body>
 
 <header>
-    <h2>Unified Application + Infrastructure Graph</h2>
+    <h2>Unified Application + Infrastructure + Incidents Graph</h2>
 
     <div class="subtitle">
         Graphify application context integrated with ServiceNow CMDB
@@ -378,6 +410,10 @@ main {
 
     <button class="view-btn" data-view="Integration">
         Integration
+    </button>
+
+    <button class="view-btn" data-view="Incidents">
+        Incidents
     </button>
 
     <input
@@ -411,7 +447,7 @@ main {
     <span><i class="dot" style="background:#10B981"></i>Database</span>
     <span><i class="dot" style="background:#8B5CF6"></i>Kubernetes cluster</span>
     <span><i class="dot" style="background:#64748B"></i>EC2 server</span>
-    <span><i class="dot" style="background:#DC2626"></i>IMPLEMENTED_BY bridge</span>
+    <span><i class="dot" style="background:#DC2626"></i>Incidents / AFFECTS</span>
 </div>
 
 <script>
@@ -533,6 +569,18 @@ function getVisibleData() {
 
         visible = allNodes.filter(n => ids.has(n.id));
 
+    } else if (currentView === "Incidents") {
+
+        const incidentEdges = allEdges.filter(
+            e => e.relation === "AFFECTS"
+        );
+
+        const ids = new Set(
+            incidentEdges.flatMap(e => [e.from, e.to])
+        );
+
+        visible = allNodes.filter(n => ids.has(n.id));
+
     } else {
 
         visible = allNodes.filter(
@@ -561,7 +609,9 @@ function getVisibleData() {
             (
                 currentView === "Integration"
                 ? e.layer === "Integration"
-                : e.layer === currentView
+                : currentView === "Incidents"
+                    ? e.relation === "AFFECTS"
+                    : e.layer === currentView
             )
         )
     );
