@@ -1,0 +1,611 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Unified Application + Infrastructure Graph</title>
+
+<script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+
+<style>
+* { box-sizing: border-box; }
+
+html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    font-family: Arial, sans-serif;
+    color: #1e293b;
+    background: #f8fafc;
+}
+
+header {
+    flex: 0 0 auto;
+    padding: 13px 20px;
+    color: white;
+    background: #0f172a;
+}
+
+h2 {
+    margin: 0 0 4px;
+    font-size: 20px;
+}
+
+.subtitle {
+    color: #cbd5e1;
+    font-size: 12px;
+}
+
+.stats {
+    margin-top: 8px;
+    color: #cbd5e1;
+    font-size: 12px;
+}
+
+.toolbar {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: white;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+input, select, button {
+    padding: 9px 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: white;
+    font-size: 13px;
+}
+
+input { min-width: 210px; }
+
+button {
+    cursor: pointer;
+    color: #334155;
+}
+
+button:hover { background: #eff6ff; }
+
+button.active {
+    color: white;
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+}
+
+main {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    overflow: hidden;
+}
+
+#network {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background: #f8fafc;
+}
+
+#details {
+    min-height: 0;
+    overflow-y: auto;
+    padding: 18px;
+    background: white;
+    border-left: 1px solid #e2e8f0;
+}
+
+.panel-title {
+    font-size: 17px;
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
+.muted {
+    color: #64748b;
+    font-size: 12px;
+    margin-top: 5px;
+}
+
+.section-title {
+    margin: 20px 0 8px;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+}
+
+.attribute {
+    padding: 8px 0;
+    border-bottom: 1px solid #eef2f7;
+    overflow-wrap: anywhere;
+}
+
+.key {
+    color: #64748b;
+    font-size: 11px;
+}
+
+.value {
+    margin-top: 3px;
+    font-size: 12px;
+}
+
+.rel {
+    margin: 6px 0;
+    padding: 9px;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.legend {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 9px 14px;
+    background: white;
+    border-top: 1px solid #e2e8f0;
+}
+
+.legend span {
+    color: #475569;
+    font-size: 11px;
+}
+
+.dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 5px;
+    border-radius: 50%;
+}
+
+.empty {
+    padding: 30px 8px;
+    text-align: center;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+@media(max-width: 800px) {
+    main {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(0, 62fr) minmax(150px, 38fr);
+    }
+
+    #details {
+        border-left: 0;
+        border-top: 1px solid #e2e8f0;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h2>Unified Application + Infrastructure Graph</h2>
+
+    <div class="subtitle">
+        Graphify application context integrated with ServiceNow CMDB
+    </div>
+
+    <div class="stats">
+        <b>69</b> nodes |
+        <b>128</b> relationships |
+        <span id="visible-count"></span>
+    </div>
+</header>
+
+<div class="toolbar" role="toolbar" aria-label="Graph views">
+
+    <button class="view-btn active" data-view="All">
+        Unified Overview
+    </button>
+
+    <button class="view-btn" data-view="Application">
+        Application
+    </button>
+
+    <button class="view-btn" data-view="Infrastructure">
+        Infrastructure
+    </button>
+
+    <button class="view-btn" data-view="Integration">
+        Integration
+    </button>
+
+    <input
+        id="search"
+        placeholder="Search visible nodes..."
+        aria-label="Search visible nodes"
+    >
+
+    <button id="reset">Reset</button>
+    <button id="fit">Fit graph</button>
+
+</div>
+
+<main>
+
+    <div id="network"></div>
+
+    <aside id="details">
+        <div class="empty">
+            <b>Unified Graph Explorer</b>
+            <p>Select a node to inspect its attributes and connected relationships.</p>
+            <p>Use the view buttons to explore each layer separately.</p>
+        </div>
+    </aside>
+
+</main>
+
+<div class="legend">
+    <span><i class="dot" style="background:#2563EB"></i>Application code</span>
+    <span><i class="dot" style="background:#F59E0B"></i>Business service</span>
+    <span><i class="dot" style="background:#10B981"></i>Database</span>
+    <span><i class="dot" style="background:#8B5CF6"></i>Kubernetes cluster</span>
+    <span><i class="dot" style="background:#64748B"></i>EC2 server</span>
+    <span><i class="dot" style="background:#DC2626"></i>IMPLEMENTED_BY bridge</span>
+</div>
+
+<script>
+
+const allNodes = [{"id": "app::frontend_app_api", "label": "api()", "title": "api()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "frontend_app_api", "_callable": true, "_origin": "ast", "community": 0, "community_name": "frontend/app.js", "file_type": "code", "norm_label": "api()", "source_file": "frontend/app.js", "source_location": "L8"}}, {"id": "app::frontend_app_cell", "label": "cell()", "title": "cell()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "frontend_app_cell", "_callable": true, "_origin": "ast", "community": 0, "community_name": "frontend/app.js", "file_type": "code", "norm_label": "cell()", "source_file": "frontend/app.js", "source_location": "L21"}}, {"id": "app::frontend_app_loadhealth", "label": "loadHealth()", "title": "loadHealth()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "frontend_app_loadhealth", "_callable": true, "_origin": "ast", "community": 0, "community_name": "frontend/app.js", "file_type": "code", "norm_label": "loadhealth()", "source_file": "frontend/app.js", "source_location": "L50"}}, {"id": "app::frontend_app_loadorders", "label": "loadOrders()", "title": "loadOrders()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "frontend_app_loadorders", "_callable": true, "_origin": "ast", "community": 0, "community_name": "frontend/app.js", "file_type": "code", "norm_label": "loadorders()", "source_file": "frontend/app.js", "source_location": "L91"}}, {"id": "app::frontend_app_loadproducts", "label": "loadProducts()", "title": "loadProducts()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "frontend_app_loadproducts", "_callable": true, "_origin": "ast", "community": 0, "community_name": "frontend/app.js", "file_type": "code", "norm_label": "loadproducts()", "source_file": "frontend/app.js", "source_location": "L66"}}, {"id": "app::frontend_app_refreshall", "label": "refreshAll()", "title": "refreshAll()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "frontend_app_refreshall", "_callable": true, "_origin": "ast", "community": 0, "community_name": "frontend/app.js", "file_type": "code", "norm_label": "refreshall()", "source_file": "frontend/app.js", "source_location": "L113"}}, {"id": "app::frontend_app_setmessage", "label": "setMessage()", "title": "setMessage()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "frontend_app_setmessage", "_callable": true, "_origin": "ast", "community": 0, "community_name": "frontend/app.js", "file_type": "code", "norm_label": "setmessage()", "source_file": "frontend/app.js", "source_location": "L44"}}, {"id": "app::frontend_app_setrows", "label": "setRows()", "title": "setRows()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "frontend_app_setrows", "_callable": true, "_origin": "ast", "community": 0, "community_name": "frontend/app.js", "file_type": "code", "norm_label": "setrows()", "source_file": "frontend/app.js", "source_location": "L27"}}, {"id": "app::catalog_app_init_db", "label": "init_db()", "title": "init_db()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "catalog_app_init_db", "_callable": true, "_origin": "ast", "community": 1, "community_name": "catalog/app.py", "file_type": "code", "norm_label": "init_db()", "source_file": "catalog/app.py", "source_location": "L34"}}, {"id": "app::catalog_app_init_db_with_retry", "label": "init_db_with_retry()", "title": "init_db_with_retry()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "catalog_app_init_db_with_retry", "_callable": true, "_origin": "ast", "community": 1, "community_name": "catalog/app.py", "file_type": "code", "norm_label": "init_db_with_retry()", "source_file": "catalog/app.py", "source_location": "L50"}}, {"id": "app::gateway_app_forward", "label": "forward()", "title": "forward()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "gateway_app_forward", "_callable": true, "_origin": "ast", "community": 2, "community_name": "forward", "file_type": "code", "norm_label": "forward()", "source_file": "gateway/app.py", "source_location": "L14"}}, {"id": "app::gateway_app_order", "label": "order()", "title": "order()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "gateway_app_order", "_callable": true, "_origin": "ast", "community": 2, "community_name": "forward", "file_type": "code", "norm_label": "order()", "source_file": "gateway/app.py", "source_location": "L64"}}, {"id": "app::gateway_app_orders", "label": "orders()", "title": "orders()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "gateway_app_orders", "_callable": true, "_origin": "ast", "community": 2, "community_name": "forward", "file_type": "code", "norm_label": "orders()", "source_file": "gateway/app.py", "source_location": "L59"}}, {"id": "app::gateway_app_product", "label": "product()", "title": "product()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "gateway_app_product", "_callable": true, "_origin": "ast", "community": 2, "community_name": "forward", "file_type": "code", "norm_label": "product()", "source_file": "gateway/app.py", "source_location": "L54"}}, {"id": "app::gateway_app_products", "label": "products()", "title": "products()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "gateway_app_products", "_callable": true, "_origin": "ast", "community": 2, "community_name": "forward", "file_type": "code", "norm_label": "products()", "source_file": "gateway/app.py", "source_location": "L49"}}, {"id": "app::orders_app_init_db", "label": "init_db()", "title": "init_db()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "orders_app_init_db", "_callable": true, "_origin": "ast", "community": 3, "community_name": "orders/app.py", "file_type": "code", "norm_label": "init_db()", "source_file": "orders/app.py", "source_location": "L34"}}, {"id": "app::orders_app_init_db_with_retry", "label": "init_db_with_retry()", "title": "init_db_with_retry()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "orders_app_init_db_with_retry", "_callable": true, "_origin": "ast", "community": 3, "community_name": "orders/app.py", "file_type": "code", "norm_label": "init_db_with_retry()", "source_file": "orders/app.py", "source_location": "L51"}}, {"id": "app::orders_app_db_cursor", "label": "db_cursor()", "title": "db_cursor()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "orders_app_db_cursor", "_callable": true, "_origin": "ast", "community": 4, "community_name": "db_cursor", "file_type": "code", "norm_label": "db_cursor()", "source_file": "orders/app.py", "source_location": "L24"}}, {"id": "app::orders_app_get_order", "label": "get_order()", "title": "get_order()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "orders_app_get_order", "_callable": true, "_origin": "ast", "community": 4, "community_name": "db_cursor", "file_type": "code", "norm_label": "get_order()", "source_file": "orders/app.py", "source_location": "L107"}}, {"id": "app::orders_app_health", "label": "health()", "title": "health()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "orders_app_health", "_callable": true, "_origin": "ast", "community": 4, "community_name": "db_cursor", "file_type": "code", "norm_label": "health()", "source_file": "orders/app.py", "source_location": "L87"}}, {"id": "app::orders_app_list_orders", "label": "list_orders()", "title": "list_orders()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "orders_app_list_orders", "_callable": true, "_origin": "ast", "community": 4, "community_name": "db_cursor", "file_type": "code", "norm_label": "list_orders()", "source_file": "orders/app.py", "source_location": "L97"}}, {"id": "app::orders_app_order_dict", "label": "order_dict()", "title": "order_dict()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "orders_app_order_dict", "_callable": true, "_origin": "ast", "community": 4, "community_name": "db_cursor", "file_type": "code", "norm_label": "order_dict()", "source_file": "orders/app.py", "source_location": "L65"}}, {"id": "app::catalog_app_get_product", "label": "get_product()", "title": "get_product()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "catalog_app_get_product", "_callable": true, "_origin": "ast", "community": 5, "community_name": "get_product", "file_type": "code", "norm_label": "get_product()", "source_file": "catalog/app.py", "source_location": "L86"}}, {"id": "app::catalog_app_health", "label": "health()", "title": "health()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "catalog_app_health", "_callable": true, "_origin": "ast", "community": 5, "community_name": "get_product", "file_type": "code", "norm_label": "health()", "source_file": "catalog/app.py", "source_location": "L69"}}, {"id": "app::catalog_app_list_products", "label": "list_products()", "title": "list_products()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "catalog_app_list_products", "_callable": true, "_origin": "ast", "community": 5, "community_name": "get_product", "file_type": "code", "norm_label": "list_products()", "source_file": "catalog/app.py", "source_location": "L79"}}, {"id": "app::catalog_app_product_dict", "label": "product_dict()", "title": "product_dict()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "catalog_app_product_dict", "_callable": true, "_origin": "ast", "community": 5, "community_name": "get_product", "file_type": "code", "norm_label": "product_dict()", "source_file": "catalog/app.py", "source_location": "L64"}}, {"id": "app::catalog_app_create_product", "label": "create_product()", "title": "create_product()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "catalog_app_create_product", "_callable": true, "_origin": "ast", "community": 6, "community_name": "db_cursor", "file_type": "code", "norm_label": "create_product()", "source_file": "catalog/app.py", "source_location": "L96"}}, {"id": "app::catalog_app_db_cursor", "label": "db_cursor()", "title": "db_cursor()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "catalog_app_db_cursor", "_callable": true, "_origin": "ast", "community": 6, "community_name": "db_cursor", "file_type": "code", "norm_label": "db_cursor()", "source_file": "catalog/app.py", "source_location": "L24"}}, {"id": "app::gateway_app_downstream_status", "label": "downstream_status()", "title": "downstream_status()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "gateway_app_downstream_status", "_callable": true, "_origin": "ast", "community": 8, "community_name": "requests", "file_type": "code", "norm_label": "downstream_status()", "source_file": "gateway/app.py", "source_location": "L32"}}, {"id": "app::gateway_app_health", "label": "health()", "title": "health()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "gateway_app_health", "_callable": true, "_origin": "ast", "community": 8, "community_name": "requests", "file_type": "code", "norm_label": "health()", "source_file": "gateway/app.py", "source_location": "L41"}}, {"id": "app::orders_app_create_order", "label": "create_order()", "title": "create_order()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "orders_app_create_order", "_callable": true, "_origin": "ast", "community": 9, "community_name": "create_order", "file_type": "code", "norm_label": "create_order()", "source_file": "orders/app.py", "source_location": "L121"}}, {"id": "app::orders_app_fetch_product", "label": "fetch_product()", "title": "fetch_product()", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "orders_app_fetch_product", "_callable": true, "_origin": "ast", "community": 9, "community_name": "create_order", "file_type": "code", "norm_label": "fetch_product()", "source_file": "orders/app.py", "source_location": "L77"}}, {"id": "app::frontend_app", "label": "frontend/app.js", "title": "frontend/app.js", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "frontend_app", "_origin": "ast", "community": 0, "community_name": "frontend/app.js", "file_type": "code", "norm_label": "frontend/app.js", "source_file": "frontend/app.js", "source_location": "L1"}}, {"id": "app::catalog_app", "label": "catalog/app.py", "title": "catalog/app.py", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "catalog_app", "_origin": "ast", "community": 1, "community_name": "catalog/app.py", "file_type": "code", "norm_label": "catalog/app.py", "source_file": "catalog/app.py", "source_location": "L1"}}, {"id": "app::catalog_app_rationale_1", "label": "Catalog service: owns the products data (database: catalog).", "title": "Catalog service: owns the products data (database: catalog).", "group": "Rationale", "layer": "Application", "shape": "dot", "size": 17, "color": {"background": "#EC4899", "border": "#EC4899", "highlight": {"background": "#EC4899", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "catalog_app_rationale_1", "_origin": "ast", "community": 1, "community_name": "catalog/app.py", "file_type": "rationale", "norm_label": "catalog service: owns the products data (database: catalog).", "source_file": "catalog/app.py", "source_location": "L1"}}, {"id": "app::catalog_app_rationale_51", "label": "Postgres may still be starting; retry instead of silently skipping table\u2026", "title": "Postgres may still be starting; retry instead of silently skipping table\u2026", "group": "Rationale", "layer": "Application", "shape": "dot", "size": 17, "color": {"background": "#EC4899", "border": "#EC4899", "highlight": {"background": "#EC4899", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "catalog_app_rationale_51", "_origin": "ast", "community": 1, "community_name": "catalog/app.py", "file_type": "rationale", "norm_label": "postgres may still be starting; retry instead of silently skipping table...", "source_file": "catalog/app.py", "source_location": "L51"}}, {"id": "app::route", "label": "route", "title": "route", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "route", "_origin": "ast", "community": 2, "community_name": "forward", "file_type": "code", "norm_label": "route", "source_file": "", "source_location": ""}}, {"id": "app::orders_app", "label": "orders/app.py", "title": "orders/app.py", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "orders_app", "_origin": "ast", "community": 3, "community_name": "orders/app.py", "file_type": "code", "norm_label": "orders/app.py", "source_file": "orders/app.py", "source_location": "L1"}}, {"id": "app::orders_app_rationale_1", "label": "Orders service: owns orders (database: orders). Calls catalog to price items.", "title": "Orders service: owns orders (database: orders). Calls catalog to price items.", "group": "Rationale", "layer": "Application", "shape": "dot", "size": 17, "color": {"background": "#EC4899", "border": "#EC4899", "highlight": {"background": "#EC4899", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "orders_app_rationale_1", "_origin": "ast", "community": 3, "community_name": "orders/app.py", "file_type": "rationale", "norm_label": "orders service: owns orders (database: orders). calls catalog to price items.", "source_file": "orders/app.py", "source_location": "L1"}}, {"id": "app::orders_app_rationale_52", "label": "Postgres may still be starting; retry instead of silently skipping table\u2026", "title": "Postgres may still be starting; retry instead of silently skipping table\u2026", "group": "Rationale", "layer": "Application", "shape": "dot", "size": 17, "color": {"background": "#EC4899", "border": "#EC4899", "highlight": {"background": "#EC4899", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "orders_app_rationale_52", "_origin": "ast", "community": 3, "community_name": "orders/app.py", "file_type": "rationale", "norm_label": "postgres may still be starting; retry instead of silently skipping table...", "source_file": "orders/app.py", "source_location": "L52"}}, {"id": "app::orders_app_py_get", "label": "get", "title": "get", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "orders_app_py_get", "_origin": "ast", "community": 4, "community_name": "db_cursor", "file_type": "code", "norm_label": "get", "source_file": "", "source_location": ""}}, {"id": "app::catalog_app_py_get", "label": "get", "title": "get", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "catalog_app_py_get", "_origin": "ast", "community": 5, "community_name": "get_product", "file_type": "code", "norm_label": "get", "source_file": "", "source_location": ""}}, {"id": "app::catalog_app_py_post", "label": "post", "title": "post", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "catalog_app_py_post", "_origin": "ast", "community": 6, "community_name": "db_cursor", "file_type": "code", "norm_label": "post", "source_file": "", "source_location": ""}}, {"id": "app::gateway_app", "label": "gateway/app.py", "title": "gateway/app.py", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "gateway_app", "_origin": "ast", "community": 7, "community_name": "gateway/app.py", "file_type": "code", "norm_label": "gateway/app.py", "source_file": "gateway/app.py", "source_location": "L1"}}, {"id": "app::gateway_app_rationale_1", "label": "API gateway: single entry point that routes /api/* to the catalog and orders\u2026", "title": "API gateway: single entry point that routes /api/* to the catalog and orders\u2026", "group": "Rationale", "layer": "Application", "shape": "dot", "size": 17, "color": {"background": "#EC4899", "border": "#EC4899", "highlight": {"background": "#EC4899", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "gateway_app_rationale_1", "_origin": "ast", "community": 7, "community_name": "gateway/app.py", "file_type": "rationale", "norm_label": "api gateway: single entry point that routes /api/* to the catalog and orders...", "source_file": "gateway/app.py", "source_location": "L1"}}, {"id": "app::gateway_app_py_get", "label": "get", "title": "get", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "gateway_app_py_get", "_origin": "ast", "community": 8, "community_name": "requests", "file_type": "code", "norm_label": "get", "source_file": "", "source_location": ""}}, {"id": "app::orders_app_py_post", "label": "post", "title": "post", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "orders_app_py_post", "_origin": "ast", "community": 9, "community_name": "create_order", "file_type": "code", "norm_label": "post", "source_file": "", "source_location": ""}}, {"id": "app::orders_app_rationale_78", "label": "Return the product JSON from the catalog service, or None if it does not exist.", "title": "Return the product JSON from the catalog service, or None if it does not exist.", "group": "Rationale", "layer": "Application", "shape": "dot", "size": 17, "color": {"background": "#EC4899", "border": "#EC4899", "highlight": {"background": "#EC4899", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "orders_app_rationale_78", "_origin": "ast", "community": 9, "community_name": "create_order", "file_type": "rationale", "norm_label": "return the product json from the catalog service, or none if it does not exist.", "source_file": "orders/app.py", "source_location": "L78"}}, {"id": "app::contextlib", "label": "contextlib", "title": "contextlib", "group": "Concept", "layer": "Application", "shape": "dot", "size": 17, "color": {"background": "#06B6D4", "border": "#06B6D4", "highlight": {"background": "#06B6D4", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "contextlib", "community": 1, "community_name": "catalog/app.py", "external": true, "file_type": "concept", "norm_label": "contextlib", "source_file": "", "type": "external"}}, {"id": "app::time", "label": "time", "title": "time", "group": "Concept", "layer": "Application", "shape": "dot", "size": 17, "color": {"background": "#06B6D4", "border": "#06B6D4", "highlight": {"background": "#06B6D4", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "time", "community": 3, "community_name": "orders/app.py", "external": true, "file_type": "concept", "norm_label": "time", "source_file": "", "type": "external"}}, {"id": "app::psycopg2", "label": "psycopg2", "title": "psycopg2", "group": "Concept", "layer": "Application", "shape": "dot", "size": 17, "color": {"background": "#06B6D4", "border": "#06B6D4", "highlight": {"background": "#06B6D4", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "psycopg2", "community": 6, "community_name": "db_cursor", "external": true, "file_type": "concept", "norm_label": "psycopg2", "source_file": "", "type": "external"}}, {"id": "app::flask", "label": "flask", "title": "flask", "group": "Concept", "layer": "Application", "shape": "dot", "size": 17, "color": {"background": "#06B6D4", "border": "#06B6D4", "highlight": {"background": "#06B6D4", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "flask", "community": 7, "community_name": "gateway/app.py", "external": true, "file_type": "concept", "norm_label": "flask", "source_file": "", "type": "external"}}, {"id": "app::os", "label": "os", "title": "os", "group": "Concept", "layer": "Application", "shape": "dot", "size": 17, "color": {"background": "#06B6D4", "border": "#06B6D4", "highlight": {"background": "#06B6D4", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "os", "community": 7, "community_name": "gateway/app.py", "external": true, "file_type": "concept", "norm_label": "os", "source_file": "", "type": "external"}}, {"id": "app::requests", "label": "requests", "title": "requests", "group": "Concept", "layer": "Application", "shape": "dot", "size": 17, "color": {"background": "#06B6D4", "border": "#06B6D4", "highlight": {"background": "#06B6D4", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "graphify", "Original Graphify ID": "requests", "community": 8, "community_name": "requests", "external": true, "file_type": "concept", "norm_label": "requests", "source_file": "", "type": "external"}}, {"id": "cmdb::c6e3940ec3c95b104244961d0501310a", "label": "catalog-db", "title": "catalog-db", "group": "Database Instance", "layer": "Infrastructure", "shape": "box", "size": 25, "color": {"background": "#10B981", "border": "#10B981", "highlight": {"background": "#10B981", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Infrastructure", "CI Name": "catalog-db", "CI Class": "Database Instance", "Source System": "servicenow_cmdb", "Original CI ID": "c6e3940ec3c95b104244961d0501310a", "short_description": "PostgreSQL database for catalog service", "operational_status": "Operational", "sys_class_name": "Database Instance", "sys_id": "c6e3940ec3c95b104244961d0501310a", "install_status": "Installed", "name": "catalog-db", "category": "Resource", "subcategory": "Database", "is_clustered": "false"}}, {"id": "cmdb::21e3540ec3c95b104244961d050131a6", "label": "Cmdb Demo Shop", "title": "Cmdb Demo Shop", "group": "Service", "layer": "Infrastructure", "shape": "box", "size": 25, "color": {"background": "#F59E0B", "border": "#F59E0B", "highlight": {"background": "#F59E0B", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Infrastructure", "CI Name": "Cmdb Demo Shop", "CI Class": "Service", "Source System": "servicenow_cmdb", "Original CI ID": "21e3540ec3c95b104244961d050131a6", "short_description": "Demo shop: products and orders", "operational_status": "Operational", "busines_criticality": "2 - somewhat critical", "sys_class_name": "Service", "sys_id": "21e3540ec3c95b104244961d050131a6", "number": "BSN0001001", "install_status": "Installed", "name": "Cmdb Demo Shop", "service_status": "Requirements", "used_for": "Production", "category": "Business Service", "subcategory": "Service", "service_classification": "Business Service"}}, {"id": "cmdb::39e3540ec3c95b104244961d050131e5", "label": "cmdb-catalog-service", "title": "cmdb-catalog-service", "group": "Application", "layer": "Infrastructure", "shape": "box", "size": 25, "color": {"background": "#3B82F6", "border": "#3B82F6", "highlight": {"background": "#3B82F6", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Infrastructure", "CI Name": "cmdb-catalog-service", "CI Class": "Application", "Source System": "servicenow_cmdb", "Original CI ID": "39e3540ec3c95b104244961d050131e5", "short_description": "Catalog service, products", "operational_status": "Operational", "version": "1.0.0", "sys_class_name": "Application", "sys_id": "39e3540ec3c95b104244961d050131e5", "install_status": "Installed", "name": "cmdb-catalog-service", "used_for": "Production", "category": "Resource", "subcategory": "Application"}}, {"id": "cmdb::21e3540ec3c95b104244961d050131d8", "label": "cmdb-frontend-service", "title": "cmdb-frontend-service", "group": "Application", "layer": "Infrastructure", "shape": "box", "size": 25, "color": {"background": "#3B82F6", "border": "#3B82F6", "highlight": {"background": "#3B82F6", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Infrastructure", "CI Name": "cmdb-frontend-service", "CI Class": "Application", "Source System": "servicenow_cmdb", "Original CI ID": "21e3540ec3c95b104244961d050131d8", "short_description": "Customer-facing web application for browsing products and placing orders", "operational_status": "Operational", "version": "1.0.0", "sys_class_name": "Application", "sys_id": "21e3540ec3c95b104244961d050131d8", "install_status": "Installed", "name": "cmdb-frontend-service", "used_for": "Production", "category": "Resource", "subcategory": "Application"}}, {"id": "cmdb::79e3540ec3c95b104244961d050131df", "label": "cmdb-gateway-service", "title": "cmdb-gateway-service", "group": "Application", "layer": "Infrastructure", "shape": "box", "size": 25, "color": {"background": "#3B82F6", "border": "#3B82F6", "highlight": {"background": "#3B82F6", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Infrastructure", "CI Name": "cmdb-gateway-service", "CI Class": "Application", "Source System": "servicenow_cmdb", "Original CI ID": "79e3540ec3c95b104244961d050131df", "short_description": "API gateway, single entry point for /api", "operational_status": "Operational", "version": "1.0.0", "sys_class_name": "Application", "sys_id": "79e3540ec3c95b104244961d050131df", "install_status": "Installed", "name": "cmdb-gateway-service", "used_for": "Production", "category": "Resource", "subcategory": "Application"}}, {"id": "cmdb::c6e3540ec3c95b104244961d050131eb", "label": "cmdb-orders-service", "title": "cmdb-orders-service", "group": "Application", "layer": "Infrastructure", "shape": "box", "size": 25, "color": {"background": "#3B82F6", "border": "#3B82F6", "highlight": {"background": "#3B82F6", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Infrastructure", "CI Name": "cmdb-orders-service", "CI Class": "Application", "Source System": "servicenow_cmdb", "Original CI ID": "c6e3540ec3c95b104244961d050131eb", "short_description": "Orders service, orders and pricing via catalog", "operational_status": "Operational", "version": "1.0.0", "sys_class_name": "Application", "sys_id": "c6e3540ec3c95b104244961d050131eb", "install_status": "Installed", "name": "cmdb-orders-service", "used_for": "Production", "category": "Resource", "subcategory": "Application"}}, {"id": "cmdb::34e3540ec3c95b104244961d0501314a", "label": "minikube-ec2-01", "title": "minikube-ec2-01", "group": "Linux Server", "layer": "Infrastructure", "shape": "box", "size": 25, "color": {"background": "#64748B", "border": "#64748B", "highlight": {"background": "#64748B", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Infrastructure", "CI Name": "minikube-ec2-01", "CI Class": "Linux Server", "Source System": "servicenow_cmdb", "Original CI ID": "34e3540ec3c95b104244961d0501314a", "short_description": "EC2 host running minikube", "virtual": "false", "operational_status": "Operational", "sys_class_name": "Linux Server", "sys_id": "34e3540ec3c95b104244961d0501314a", "ip_address": "10.0.0.254", "hardware_status": "Installed", "install_status": "Installed", "name": "minikube-ec2-01", "category": "Hardware", "subcategory": "Computer"}}, {"id": "cmdb::51e3540ec3c95b104244961d05013156", "label": "Minikube-K8s-Cluster", "title": "Minikube-K8s-Cluster", "group": "Cluster", "layer": "Infrastructure", "shape": "box", "size": 25, "color": {"background": "#8B5CF6", "border": "#8B5CF6", "highlight": {"background": "#8B5CF6", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Infrastructure", "CI Name": "Minikube-K8s-Cluster", "CI Class": "Cluster", "Source System": "servicenow_cmdb", "Original CI ID": "51e3540ec3c95b104244961d05013156", "short_description": "Kubernetes cluster running Cmdb Demo Shop", "operational_status": "Operational", "sys_class_name": "Cluster", "sys_id": "51e3540ec3c95b104244961d05013156", "install_status": "Installed", "name": "Minikube-K8s-Cluster", "category": "Resource", "subcategory": "Cluster"}}, {"id": "cmdb::92e3940ec3c95b104244961d05013112", "label": "orders-db", "title": "orders-db", "group": "Database Instance", "layer": "Infrastructure", "shape": "box", "size": 25, "color": {"background": "#10B981", "border": "#10B981", "highlight": {"background": "#10B981", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Infrastructure", "CI Name": "orders-db", "CI Class": "Database Instance", "Source System": "servicenow_cmdb", "Original CI ID": "92e3940ec3c95b104244961d05013112", "short_description": "PostgreSQL database for orders service", "operational_status": "Operational", "sys_class_name": "Database Instance", "sys_id": "92e3940ec3c95b104244961d05013112", "install_status": "Installed", "name": "orders-db", "category": "Resource", "subcategory": "Database", "is_clustered": "false"}}, {"id": "incident::{'display_value': '9e22590cc35557104244961d050131d1', 'value': '9e22590cc35557104244961d050131d1'}", "label": "INC0010003", "title": "INC0010003", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "servicenow_incident", "Original Graphify ID": {"display_value": "9e22590cc35557104244961d050131d1", "value": "9e22590cc35557104244961d050131d1"}, "type": "Incident", "source": "servicenow_incident", "attributes": {"sys_id": {"display_value": "9e22590cc35557104244961d050131d1", "value": "9e22590cc35557104244961d050131d1"}, "number": "INC0010003", "short_description": "Catalog service unavailable", "description": "Simulated application scenario for demonstration purposes. The Catalog API is reported as unavailable. Investigate application health, pod status and service logs.", "state": "In Progress", "impact": "2 - Medium", "urgency": "1 - High", "priority": "2 - High", "active": "true", "configuration_item": "cmdb-catalog-service", "configuration_item_sys_id": "39e3540ec3c95b104244961d050131e5", "caller": "System Administrator", "assignment_group": "Application Support", "assigned_to": "Demo Engineer", "business_service": "Cmdb Demo Shop", "opened_at": "2026-12-16 10:40:54", "sys_updated_on": "2026-12-16 11:26:52", "record_origin": "ServiceNow Incident Management"}}}, {"id": "incident::{'display_value': 'd0321d0cc35557104244961d0501315b', 'value': 'd0321d0cc35557104244961d0501315b'}", "label": "INC0010004", "title": "INC0010004", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "servicenow_incident", "Original Graphify ID": {"display_value": "d0321d0cc35557104244961d0501315b", "value": "d0321d0cc35557104244961d0501315b"}, "type": "Incident", "source": "servicenow_incident", "attributes": {"sys_id": {"display_value": "d0321d0cc35557104244961d0501315b", "value": "d0321d0cc35557104244961d0501315b"}, "number": "INC0010004", "short_description": "Orders service experiencing elevated API errors", "description": "Simulated application scenario for demonstration purposes. The Orders API is experiencing elevated error responses. Investigate application logs and Catalog service dependencies.", "state": "In Progress", "impact": "2 - Medium", "urgency": "2 - Medium", "priority": "3 - Moderate", "active": "true", "configuration_item": "cmdb-orders-service", "configuration_item_sys_id": "c6e3540ec3c95b104244961d050131eb", "caller": "System Administrator", "assignment_group": "Application Support", "assigned_to": "Demo Engineer", "business_service": "Cmdb Demo Shop", "opened_at": "2026-12-16 10:41:02", "sys_updated_on": "2026-12-16 11:26:53", "record_origin": "ServiceNow Incident Management"}}}, {"id": "incident::{'display_value': 'd4321d0cc35557104244961d05013182', 'value': 'd4321d0cc35557104244961d05013182'}", "label": "INC0010005", "title": "INC0010005", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "servicenow_incident", "Original Graphify ID": {"display_value": "d4321d0cc35557104244961d05013182", "value": "d4321d0cc35557104244961d05013182"}, "type": "Incident", "source": "servicenow_incident", "attributes": {"sys_id": {"display_value": "d4321d0cc35557104244961d05013182", "value": "d4321d0cc35557104244961d05013182"}, "number": "INC0010005", "short_description": "Gateway backend connectivity failure", "description": "Simulated application scenario for demonstration purposes. The API Gateway is unable to communicate reliably with backend services. Investigate routing and backend connectivity.", "state": "In Progress", "impact": "2 - Medium", "urgency": "1 - High", "priority": "2 - High", "active": "true", "configuration_item": "cmdb-gateway-service", "configuration_item_sys_id": "79e3540ec3c95b104244961d050131df", "caller": "System Administrator", "assignment_group": "Application Support", "assigned_to": "Demo Engineer", "business_service": "Cmdb Demo Shop", "opened_at": "2026-12-16 10:41:03", "sys_updated_on": "2026-12-16 11:26:54", "record_origin": "ServiceNow Incident Management"}}}, {"id": "incident::{'display_value': '2c321d0cc35557104244961d050131a9', 'value': '2c321d0cc35557104244961d050131a9'}", "label": "INC0010006", "title": "INC0010006", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "servicenow_incident", "Original Graphify ID": {"display_value": "2c321d0cc35557104244961d050131a9", "value": "2c321d0cc35557104244961d050131a9"}, "type": "Incident", "source": "servicenow_incident", "attributes": {"sys_id": {"display_value": "2c321d0cc35557104244961d050131a9", "value": "2c321d0cc35557104244961d050131a9"}, "number": "INC0010006", "short_description": "Frontend application unavailable", "description": "Simulated application scenario for demonstration purposes. The customer-facing frontend is unavailable. Investigate frontend health and Gateway connectivity.", "state": "In Progress", "impact": "2 - Medium", "urgency": "2 - Medium", "priority": "3 - Moderate", "active": "true", "configuration_item": "cmdb-frontend-service", "configuration_item_sys_id": "21e3540ec3c95b104244961d050131d8", "caller": "System Administrator", "assignment_group": "Application Support", "assigned_to": "Demo Engineer", "business_service": "Cmdb Demo Shop", "opened_at": "2026-12-16 10:41:04", "sys_updated_on": "2026-12-16 11:26:55", "record_origin": "ServiceNow Incident Management"}}}, {"id": "incident::{'display_value': '34321d0cc35557104244961d050131f5', 'value': '34321d0cc35557104244961d050131f5'}", "label": "INC0010007", "title": "INC0010007", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "servicenow_incident", "Original Graphify ID": {"display_value": "34321d0cc35557104244961d050131f5", "value": "34321d0cc35557104244961d050131f5"}, "type": "Incident", "source": "servicenow_incident", "attributes": {"sys_id": {"display_value": "34321d0cc35557104244961d050131f5", "value": "34321d0cc35557104244961d050131f5"}, "number": "INC0010007", "short_description": "Catalog database connection timeout", "description": "Simulated infrastructure scenario for demonstration purposes. Connections to the Catalog database are timing out. Investigate database availability and connection settings.", "state": "In Progress", "impact": "2 - Medium", "urgency": "1 - High", "priority": "2 - High", "active": "true", "configuration_item": "catalog-db", "configuration_item_sys_id": "c6e3940ec3c95b104244961d0501310a", "caller": "System Administrator", "assignment_group": "Application Support", "assigned_to": "Demo Engineer", "business_service": "Cmdb Demo Shop", "opened_at": "2026-12-16 10:41:04", "sys_updated_on": "2026-12-16 11:26:56", "record_origin": "ServiceNow Incident Management"}}}, {"id": "incident::{'display_value': '09325d0cc35557104244961d05013142', 'value': '09325d0cc35557104244961d05013142'}", "label": "INC0010008", "title": "INC0010008", "group": "Code", "layer": "Application", "shape": "dot", "size": 12, "color": {"background": "#2563EB", "border": "#2563EB", "highlight": {"background": "#2563EB", "border": "#0F172A"}}, "font": {"color": "#1E293B", "size": 12, "face": "Arial"}, "borderWidth": 2, "attributes": {"Layer": "Application", "Source System": "servicenow_incident", "Original Graphify ID": {"display_value": "09325d0cc35557104244961d05013142", "value": "09325d0cc35557104244961d05013142"}, "type": "Incident", "source": "servicenow_incident", "attributes": {"sys_id": {"display_value": "09325d0cc35557104244961d05013142", "value": "09325d0cc35557104244961d05013142"}, "number": "INC0010008", "short_description": "Orders database connection failure", "description": "Simulated infrastructure scenario for demonstration purposes. The Orders service is unable to establish database connections. Investigate database availability and connectivity.", "state": "In Progress", "impact": "2 - Medium", "urgency": "2 - Medium", "priority": "3 - Moderate", "active": "true", "configuration_item": "orders-db", "configuration_item_sys_id": "92e3940ec3c95b104244961d05013112", "caller": "System Administrator", "assignment_group": "Application Support", "assigned_to": "Demo Engineer", "business_service": "Cmdb Demo Shop", "opened_at": "2026-12-16 10:41:05", "sys_updated_on": "2026-12-16 11:26:57", "record_origin": "ServiceNow Incident Management"}}}];
+const allEdges = [{"id": "app-link::0", "from": "app::catalog_app_create_product", "to": "app::catalog_app_db_cursor", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::1", "from": "app::catalog_app_create_product", "to": "app::catalog_app_product_dict", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::2", "from": "app::catalog_app_db_cursor", "to": "app::psycopg2", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::3", "from": "app::catalog_app_get_product", "to": "app::catalog_app_db_cursor", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::4", "from": "app::catalog_app_get_product", "to": "app::catalog_app_product_dict", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::5", "from": "app::catalog_app_health", "to": "app::catalog_app_db_cursor", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::6", "from": "app::catalog_app_init_db", "to": "app::catalog_app_db_cursor", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::7", "from": "app::catalog_app_init_db_with_retry", "to": "app::catalog_app_init_db", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::8", "from": "app::catalog_app_init_db_with_retry", "to": "app::time", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::9", "from": "app::catalog_app_list_products", "to": "app::catalog_app_db_cursor", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::10", "from": "app::catalog_app_list_products", "to": "app::catalog_app_product_dict", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::11", "from": "app::frontend_app_loadorders", "to": "app::frontend_app_api", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::12", "from": "app::frontend_app_loadorders", "to": "app::frontend_app_setrows", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::13", "from": "app::frontend_app_loadproducts", "to": "app::frontend_app_api", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::14", "from": "app::frontend_app_loadproducts", "to": "app::frontend_app_setrows", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::15", "from": "app::frontend_app_refreshall", "to": "app::frontend_app_loadhealth", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::16", "from": "app::frontend_app_refreshall", "to": "app::frontend_app_loadorders", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::17", "from": "app::frontend_app_refreshall", "to": "app::frontend_app_loadproducts", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::18", "from": "app::frontend_app_setrows", "to": "app::frontend_app_cell", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::19", "from": "app::gateway_app_downstream_status", "to": "app::requests", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::20", "from": "app::gateway_app_forward", "to": "app::requests", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::21", "from": "app::gateway_app_health", "to": "app::gateway_app_downstream_status", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::22", "from": "app::gateway_app_order", "to": "app::gateway_app_forward", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::23", "from": "app::gateway_app_orders", "to": "app::gateway_app_forward", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::24", "from": "app::gateway_app_product", "to": "app::gateway_app_forward", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::25", "from": "app::gateway_app_products", "to": "app::gateway_app_forward", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::26", "from": "app::orders_app_create_order", "to": "app::orders_app_fetch_product", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::27", "from": "app::orders_app_create_order", "to": "app::orders_app_db_cursor", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::28", "from": "app::orders_app_create_order", "to": "app::orders_app_order_dict", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::29", "from": "app::orders_app_db_cursor", "to": "app::psycopg2", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::30", "from": "app::orders_app_fetch_product", "to": "app::requests", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::31", "from": "app::orders_app_get_order", "to": "app::orders_app_db_cursor", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::32", "from": "app::orders_app_get_order", "to": "app::orders_app_order_dict", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::33", "from": "app::orders_app_health", "to": "app::orders_app_db_cursor", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::34", "from": "app::orders_app_init_db", "to": "app::orders_app_db_cursor", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::35", "from": "app::orders_app_init_db_with_retry", "to": "app::orders_app_init_db", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::36", "from": "app::orders_app_init_db_with_retry", "to": "app::time", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::37", "from": "app::orders_app_list_orders", "to": "app::orders_app_order_dict", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::38", "from": "app::orders_app_list_orders", "to": "app::orders_app_db_cursor", "relation": "calls", "layer": "Application", "label": "", "title": "calls", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::39", "from": "app::frontend_app", "to": "app::frontend_app_setmessage", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::40", "from": "app::frontend_app", "to": "app::frontend_app_loadproducts", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::41", "from": "app::frontend_app", "to": "app::frontend_app_api", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::42", "from": "app::frontend_app", "to": "app::frontend_app_loadorders", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::43", "from": "app::catalog_app_create_product", "to": "app::catalog_app_py_post", "relation": "references", "layer": "Application", "label": "", "title": "references", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::44", "from": "app::catalog_app_get_product", "to": "app::catalog_app_py_get", "relation": "references", "layer": "Application", "label": "", "title": "references", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::45", "from": "app::catalog_app_health", "to": "app::catalog_app_py_get", "relation": "references", "layer": "Application", "label": "", "title": "references", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::46", "from": "app::catalog_app_list_products", "to": "app::catalog_app_py_get", "relation": "references", "layer": "Application", "label": "", "title": "references", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::47", "from": "app::gateway_app_health", "to": "app::gateway_app_py_get", "relation": "references", "layer": "Application", "label": "", "title": "references", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::48", "from": "app::gateway_app_order", "to": "app::route", "relation": "references", "layer": "Application", "label": "", "title": "references", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::49", "from": "app::gateway_app_orders", "to": "app::route", "relation": "references", "layer": "Application", "label": "", "title": "references", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::50", "from": "app::gateway_app_product", "to": "app::route", "relation": "references", "layer": "Application", "label": "", "title": "references", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::51", "from": "app::gateway_app_products", "to": "app::route", "relation": "references", "layer": "Application", "label": "", "title": "references", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::52", "from": "app::orders_app_create_order", "to": "app::orders_app_py_post", "relation": "references", "layer": "Application", "label": "", "title": "references", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::53", "from": "app::orders_app_get_order", "to": "app::orders_app_py_get", "relation": "references", "layer": "Application", "label": "", "title": "references", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::54", "from": "app::orders_app_health", "to": "app::orders_app_py_get", "relation": "references", "layer": "Application", "label": "", "title": "references", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::55", "from": "app::orders_app_list_orders", "to": "app::orders_app_py_get", "relation": "references", "layer": "Application", "label": "", "title": "references", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::56", "from": "app::catalog_app", "to": "app::os", "relation": "imports", "layer": "Application", "label": "", "title": "imports", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::57", "from": "app::catalog_app", "to": "app::time", "relation": "imports", "layer": "Application", "label": "", "title": "imports", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::58", "from": "app::catalog_app", "to": "app::psycopg2", "relation": "imports", "layer": "Application", "label": "", "title": "imports", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::59", "from": "app::gateway_app", "to": "app::os", "relation": "imports", "layer": "Application", "label": "", "title": "imports", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::60", "from": "app::gateway_app", "to": "app::requests", "relation": "imports", "layer": "Application", "label": "", "title": "imports", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::61", "from": "app::orders_app", "to": "app::os", "relation": "imports", "layer": "Application", "label": "", "title": "imports", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::62", "from": "app::orders_app", "to": "app::time", "relation": "imports", "layer": "Application", "label": "", "title": "imports", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::63", "from": "app::orders_app", "to": "app::psycopg2", "relation": "imports", "layer": "Application", "label": "", "title": "imports", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::64", "from": "app::orders_app", "to": "app::requests", "relation": "imports", "layer": "Application", "label": "", "title": "imports", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::65", "from": "app::catalog_app", "to": "app::contextlib", "relation": "imports_from", "layer": "Application", "label": "", "title": "imports_from", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::66", "from": "app::catalog_app", "to": "app::flask", "relation": "imports_from", "layer": "Application", "label": "", "title": "imports_from", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::67", "from": "app::gateway_app", "to": "app::flask", "relation": "imports_from", "layer": "Application", "label": "", "title": "imports_from", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::68", "from": "app::orders_app", "to": "app::contextlib", "relation": "imports_from", "layer": "Application", "label": "", "title": "imports_from", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::69", "from": "app::orders_app", "to": "app::flask", "relation": "imports_from", "layer": "Application", "label": "", "title": "imports_from", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::70", "from": "app::catalog_app", "to": "app::catalog_app_db_cursor", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::71", "from": "app::catalog_app", "to": "app::catalog_app_init_db", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::72", "from": "app::catalog_app", "to": "app::catalog_app_init_db_with_retry", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::73", "from": "app::catalog_app", "to": "app::catalog_app_product_dict", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::74", "from": "app::catalog_app", "to": "app::catalog_app_health", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::75", "from": "app::catalog_app", "to": "app::catalog_app_list_products", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::76", "from": "app::catalog_app", "to": "app::catalog_app_get_product", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::77", "from": "app::catalog_app", "to": "app::catalog_app_create_product", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::78", "from": "app::frontend_app", "to": "app::frontend_app_cell", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::79", "from": "app::frontend_app", "to": "app::frontend_app_setrows", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::80", "from": "app::gateway_app", "to": "app::gateway_app_forward", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::81", "from": "app::gateway_app", "to": "app::gateway_app_downstream_status", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::82", "from": "app::gateway_app", "to": "app::gateway_app_health", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::83", "from": "app::gateway_app", "to": "app::gateway_app_products", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::84", "from": "app::gateway_app", "to": "app::gateway_app_product", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::85", "from": "app::gateway_app", "to": "app::gateway_app_orders", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::86", "from": "app::gateway_app", "to": "app::gateway_app_order", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::87", "from": "app::orders_app", "to": "app::orders_app_get_order", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::88", "from": "app::orders_app", "to": "app::orders_app_create_order", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::89", "from": "app::orders_app", "to": "app::orders_app_db_cursor", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::90", "from": "app::orders_app", "to": "app::orders_app_init_db", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::91", "from": "app::orders_app", "to": "app::orders_app_init_db_with_retry", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::92", "from": "app::orders_app", "to": "app::orders_app_order_dict", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::93", "from": "app::orders_app", "to": "app::orders_app_fetch_product", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::94", "from": "app::orders_app", "to": "app::orders_app_health", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::95", "from": "app::orders_app", "to": "app::orders_app_list_orders", "relation": "contains", "layer": "Application", "label": "", "title": "contains", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::96", "from": "app::catalog_app_rationale_1", "to": "app::catalog_app", "relation": "rationale_for", "layer": "Application", "label": "", "title": "rationale_for", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::97", "from": "app::catalog_app_rationale_51", "to": "app::catalog_app_init_db_with_retry", "relation": "rationale_for", "layer": "Application", "label": "", "title": "rationale_for", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::98", "from": "app::gateway_app_rationale_1", "to": "app::gateway_app", "relation": "rationale_for", "layer": "Application", "label": "", "title": "rationale_for", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::99", "from": "app::orders_app_rationale_1", "to": "app::orders_app", "relation": "rationale_for", "layer": "Application", "label": "", "title": "rationale_for", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::100", "from": "app::orders_app_rationale_52", "to": "app::orders_app_init_db_with_retry", "relation": "rationale_for", "layer": "Application", "label": "", "title": "rationale_for", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::101", "from": "app::orders_app_rationale_78", "to": "app::orders_app_fetch_product", "relation": "rationale_for", "layer": "Application", "label": "", "title": "rationale_for", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::102", "from": "app::frontend_app", "to": "app::frontend_app_refreshall", "relation": "indirect_call", "layer": "Application", "label": "", "title": "indirect_call", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "app-link::103", "from": "app::frontend_app", "to": "app::frontend_app_loadhealth", "relation": "indirect_call", "layer": "Application", "label": "", "title": "indirect_call", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "cmdb-link::96e3940ec3c95b104244961d05013127", "from": "cmdb::21e3540ec3c95b104244961d050131a6", "to": "cmdb::79e3540ec3c95b104244961d050131df", "relation": "Depends on::Used by", "layer": "Infrastructure", "label": "", "title": "Depends on::Used by", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#8B5CF6", "width": 1.8, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "cmdb-link::eae3940ec3c95b104244961d05013158", "from": "cmdb::21e3540ec3c95b104244961d050131a6", "to": "cmdb::21e3540ec3c95b104244961d050131d8", "relation": "Depends on::Used by", "layer": "Infrastructure", "label": "", "title": "Depends on::Used by", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#8B5CF6", "width": 1.8, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "cmdb-link::a7e3940ec3c95b104244961d050131ee", "from": "cmdb::21e3540ec3c95b104244961d050131d8", "to": "cmdb::51e3540ec3c95b104244961d05013156", "relation": "Runs on::Runs", "layer": "Infrastructure", "label": "", "title": "Runs on::Runs", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#8B5CF6", "width": 1.8, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "cmdb-link::d3e3940ec3c95b104244961d050131b4", "from": "cmdb::39e3540ec3c95b104244961d050131e5", "to": "cmdb::c6e3940ec3c95b104244961d0501310a", "relation": "Depends on::Used by", "layer": "Infrastructure", "label": "", "title": "Depends on::Used by", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#8B5CF6", "width": 1.8, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "cmdb-link::48f3d40ec3c95b104244961d05013128", "from": "cmdb::39e3540ec3c95b104244961d050131e5", "to": "cmdb::51e3540ec3c95b104244961d05013156", "relation": "Runs on::Runs", "layer": "Infrastructure", "label": "", "title": "Runs on::Runs", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#8B5CF6", "width": 1.8, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "cmdb-link::64f3d40ec3c95b104244961d0501317f", "from": "cmdb::51e3540ec3c95b104244961d05013156", "to": "cmdb::34e3540ec3c95b104244961d0501314a", "relation": "Runs on::Runs", "layer": "Infrastructure", "label": "", "title": "Runs on::Runs", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#8B5CF6", "width": 1.8, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "cmdb-link::b2e3940ec3c95b104244961d05013163", "from": "cmdb::79e3540ec3c95b104244961d050131df", "to": "cmdb::39e3540ec3c95b104244961d050131e5", "relation": "Depends on::Used by", "layer": "Infrastructure", "label": "", "title": "Depends on::Used by", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#8B5CF6", "width": 1.8, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "cmdb-link::bee3940ec3c95b104244961d05013192", "from": "cmdb::79e3540ec3c95b104244961d050131df", "to": "cmdb::c6e3540ec3c95b104244961d050131eb", "relation": "Depends on::Used by", "layer": "Infrastructure", "label": "", "title": "Depends on::Used by", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#8B5CF6", "width": 1.8, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "cmdb-link::fbe3d40ec3c95b104244961d05013111", "from": "cmdb::79e3540ec3c95b104244961d050131df", "to": "cmdb::51e3540ec3c95b104244961d05013156", "relation": "Runs on::Runs", "layer": "Infrastructure", "label": "", "title": "Runs on::Runs", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#8B5CF6", "width": 1.8, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "cmdb-link::e4f3d40ec3c95b104244961d05013168", "from": "cmdb::92e3940ec3c95b104244961d05013112", "to": "cmdb::51e3540ec3c95b104244961d05013156", "relation": "Runs on::Runs", "layer": "Infrastructure", "label": "", "title": "Runs on::Runs", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#8B5CF6", "width": 1.8, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "cmdb-link::0fe3940ec3c95b104244961d050131a9", "from": "cmdb::c6e3540ec3c95b104244961d050131eb", "to": "cmdb::39e3540ec3c95b104244961d050131e5", "relation": "Depends on::Used by", "layer": "Infrastructure", "label": "", "title": "Depends on::Used by", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#8B5CF6", "width": 1.8, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "cmdb-link::53e3940ec3c95b104244961d050131cb", "from": "cmdb::c6e3540ec3c95b104244961d050131eb", "to": "cmdb::92e3940ec3c95b104244961d05013112", "relation": "Depends on::Used by", "layer": "Infrastructure", "label": "", "title": "Depends on::Used by", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#8B5CF6", "width": 1.8, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "cmdb-link::c4f3d40ec3c95b104244961d0501313f", "from": "cmdb::c6e3540ec3c95b104244961d050131eb", "to": "cmdb::51e3540ec3c95b104244961d05013156", "relation": "Runs on::Runs", "layer": "Infrastructure", "label": "", "title": "Runs on::Runs", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#8B5CF6", "width": 1.8, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "cmdb-link::dcf3540ec3c95b104244961d05013178", "from": "cmdb::c6e3940ec3c95b104244961d0501310a", "to": "cmdb::51e3540ec3c95b104244961d05013156", "relation": "Runs on::Runs", "layer": "Infrastructure", "label": "", "title": "Runs on::Runs", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#8B5CF6", "width": 1.8, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "bridge::cmdb-frontend-service", "from": "cmdb::21e3540ec3c95b104244961d050131d8", "to": "app::frontend_app", "relation": "IMPLEMENTED_BY", "layer": "Integration", "label": "IMPLEMENTED_BY", "title": "IMPLEMENTED_BY", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#DC2626", "width": 3, "dashes": true, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "bridge::cmdb-gateway-service", "from": "cmdb::79e3540ec3c95b104244961d050131df", "to": "app::gateway_app", "relation": "IMPLEMENTED_BY", "layer": "Integration", "label": "IMPLEMENTED_BY", "title": "IMPLEMENTED_BY", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#DC2626", "width": 3, "dashes": true, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "bridge::cmdb-catalog-service", "from": "cmdb::39e3540ec3c95b104244961d050131e5", "to": "app::catalog_app", "relation": "IMPLEMENTED_BY", "layer": "Integration", "label": "IMPLEMENTED_BY", "title": "IMPLEMENTED_BY", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#DC2626", "width": 3, "dashes": true, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "bridge::cmdb-orders-service", "from": "cmdb::c6e3540ec3c95b104244961d050131eb", "to": "app::orders_app", "relation": "IMPLEMENTED_BY", "layer": "Integration", "label": "IMPLEMENTED_BY", "title": "IMPLEMENTED_BY", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#DC2626", "width": 3, "dashes": true, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "incident-affects::{'display_value': '9e22590cc35557104244961d050131d1', 'value': '9e22590cc35557104244961d050131d1'}", "from": "incident::{'display_value': '9e22590cc35557104244961d050131d1', 'value': '9e22590cc35557104244961d050131d1'}", "to": "cmdb::39e3540ec3c95b104244961d050131e5", "relation": "AFFECTS", "layer": "Application", "label": "", "title": "AFFECTS", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "incident-affects::{'display_value': 'd0321d0cc35557104244961d0501315b', 'value': 'd0321d0cc35557104244961d0501315b'}", "from": "incident::{'display_value': 'd0321d0cc35557104244961d0501315b', 'value': 'd0321d0cc35557104244961d0501315b'}", "to": "cmdb::c6e3540ec3c95b104244961d050131eb", "relation": "AFFECTS", "layer": "Application", "label": "", "title": "AFFECTS", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "incident-affects::{'display_value': 'd4321d0cc35557104244961d05013182', 'value': 'd4321d0cc35557104244961d05013182'}", "from": "incident::{'display_value': 'd4321d0cc35557104244961d05013182', 'value': 'd4321d0cc35557104244961d05013182'}", "to": "cmdb::79e3540ec3c95b104244961d050131df", "relation": "AFFECTS", "layer": "Application", "label": "", "title": "AFFECTS", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "incident-affects::{'display_value': '2c321d0cc35557104244961d050131a9', 'value': '2c321d0cc35557104244961d050131a9'}", "from": "incident::{'display_value': '2c321d0cc35557104244961d050131a9', 'value': '2c321d0cc35557104244961d050131a9'}", "to": "cmdb::21e3540ec3c95b104244961d050131d8", "relation": "AFFECTS", "layer": "Application", "label": "", "title": "AFFECTS", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "incident-affects::{'display_value': '34321d0cc35557104244961d050131f5', 'value': '34321d0cc35557104244961d050131f5'}", "from": "incident::{'display_value': '34321d0cc35557104244961d050131f5', 'value': '34321d0cc35557104244961d050131f5'}", "to": "cmdb::c6e3940ec3c95b104244961d0501310a", "relation": "AFFECTS", "layer": "Application", "label": "", "title": "AFFECTS", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}, {"id": "incident-affects::{'display_value': '09325d0cc35557104244961d05013142', 'value': '09325d0cc35557104244961d05013142'}", "from": "incident::{'display_value': '09325d0cc35557104244961d05013142', 'value': '09325d0cc35557104244961d05013142'}", "to": "cmdb::92e3940ec3c95b104244961d05013112", "relation": "AFFECTS", "layer": "Application", "label": "", "title": "AFFECTS", "arrows": {"to": {"enabled": true, "scaleFactor": 0.65}}, "color": "#A8B3C2", "width": 1, "dashes": false, "smooth": {"enabled": true, "type": "continuous"}}];
+
+const nodeById = new Map(allNodes.map(n => [n.id, n]));
+
+const nodes = new vis.DataSet([]);
+const edges = new vis.DataSet([]);
+
+let currentView = "All";
+
+const network = new vis.Network(
+    document.getElementById("network"),
+    {nodes, edges},
+    {
+        autoResize: true,
+
+        nodes: {
+            shadow: {
+                enabled: true,
+                color: "rgba(15,23,42,.16)",
+                size: 8,
+                x: 2,
+                y: 3
+            },
+            borderWidth: 2
+        },
+
+        edges: {
+            font: {
+                size: 9,
+                align: "middle",
+                background: "rgba(248,250,252,.8)"
+            },
+            smooth: {
+                enabled: true,
+                type: "continuous"
+            }
+        },
+
+        physics: {
+            enabled: true,
+            solver: "forceAtlas2Based",
+
+            forceAtlas2Based: {
+                gravitationalConstant: -100,
+                centralGravity: 0.012,
+                springLength: 145,
+                springConstant: 0.04,
+                damping: 0.75,
+                avoidOverlap: 1
+            },
+
+            stabilization: {
+                enabled: true,
+                iterations: 250
+            }
+        },
+
+        interaction: {
+            hover: true,
+            tooltipDelay: 120,
+            navigationButtons: true,
+            keyboard: true,
+            hideEdgesOnDrag: true
+        }
+    }
+);
+
+
+network.once("stabilizationIterationsDone", () => {
+    network.setOptions({
+        physics: {enabled: false}
+    });
+
+    network.fit({
+        animation: {
+            duration: 500,
+            easingFunction: "easeInOutQuad"
+        }
+    });
+});
+
+
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, c => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[c]);
+}
+
+
+function getVisibleData() {
+
+    const query = document
+        .getElementById("search")
+        .value.toLowerCase().trim();
+
+    let visible;
+
+    if (currentView === "All") {
+        visible = allNodes;
+
+    } else if (currentView === "Integration") {
+
+        const bridgeEdges = allEdges.filter(
+            e => e.layer === "Integration"
+        );
+
+        const ids = new Set(
+            bridgeEdges.flatMap(e => [e.from, e.to])
+        );
+
+        visible = allNodes.filter(n => ids.has(n.id));
+
+    } else {
+
+        visible = allNodes.filter(
+            n => n.layer === currentView
+        );
+
+    }
+
+    if (query) {
+        visible = visible.filter(n =>
+            JSON.stringify([
+                n.label,
+                n.group,
+                n.attributes
+            ]).toLowerCase().includes(query)
+        );
+    }
+
+    const ids = new Set(visible.map(n => n.id));
+
+    const visibleEdges = allEdges.filter(e =>
+        ids.has(e.from) &&
+        ids.has(e.to) &&
+        (
+            currentView === "All" ||
+            (
+                currentView === "Integration"
+                ? e.layer === "Integration"
+                : e.layer === currentView
+            )
+        )
+    );
+
+    return {visible, visibleEdges};
+}
+
+
+function renderView() {
+
+    const {visible, visibleEdges} = getVisibleData();
+
+    nodes.clear();
+    edges.clear();
+
+    nodes.add(visible);
+    edges.add(visibleEdges);
+
+    document.getElementById("visible-count").textContent =
+        `${visible.length} visible nodes, ${visibleEdges.length} visible relationships`;
+
+    network.unselectAll();
+
+    document.getElementById("details").innerHTML = `
+        <div class="empty">
+            <b>${escapeHtml(
+                currentView === "All"
+                    ? "Unified Overview"
+                    : currentView + " View"
+            )}</b>
+            <p>Select a node to inspect its attributes and relationships.</p>
+        </div>
+    `;
+
+    network.fit({
+        animation: {
+            duration: 450,
+            easingFunction: "easeInOutQuad"
+        }
+    });
+}
+
+
+function showDetails(id) {
+
+    const node = nodeById.get(id);
+
+    if (!node) return;
+
+    const incoming = allEdges.filter(e => e.to === id);
+    const outgoing = allEdges.filter(e => e.from === id);
+
+    const attributes = Object.entries(node.attributes || {})
+        .filter(([, value]) => value !== null && value !== "")
+        .map(([key, value]) => `
+            <div class="attribute">
+                <div class="key">${escapeHtml(key)}</div>
+                <div class="value">${escapeHtml(
+                    typeof value === "object"
+                        ? JSON.stringify(value)
+                        : value
+                )}</div>
+            </div>
+        `).join("");
+
+
+    function relationshipCard(edge, incomingDirection) {
+
+        const other = nodeById.get(
+            incomingDirection ? edge.from : edge.to
+        );
+
+        if (!other) return "";
+
+        return `
+            <div class="rel">
+                <b>${escapeHtml(other.label)}</b>
+                <div class="muted">
+                    ${escapeHtml(edge.relation)}
+                </div>
+            </div>
+        `;
+    }
+
+
+    document.getElementById("details").innerHTML = `
+
+        <div class="panel-title">
+            ${escapeHtml(node.label)}
+        </div>
+
+        <div class="muted">
+            ${escapeHtml(node.layer)} · ${escapeHtml(node.group)}
+        </div>
+
+        <div class="section-title">Attributes</div>
+
+        ${attributes || '<div class="muted">No additional attributes</div>'}
+
+        <div class="section-title">
+            Incoming relationships (${incoming.length})
+        </div>
+
+        ${incoming.map(e => relationshipCard(e, true)).join("")
+            || '<div class="muted">None</div>'}
+
+        <div class="section-title">
+            Outgoing relationships (${outgoing.length})
+        </div>
+
+        ${outgoing.map(e => relationshipCard(e, false)).join("")
+            || '<div class="muted">None</div>'}
+
+    `;
+
+    network.selectNodes([id]);
+}
+
+
+network.on("click", params => {
+    if (params.nodes.length) {
+        showDetails(params.nodes[0]);
+    }
+});
+
+
+document.querySelectorAll(".view-btn").forEach(button => {
+
+    button.addEventListener("click", () => {
+
+        currentView = button.dataset.view;
+
+        document.querySelectorAll(".view-btn").forEach(item => {
+            item.classList.toggle("active", item === button);
+        });
+
+        document.getElementById("search").value = "";
+
+        renderView();
+
+    });
+
+});
+
+
+document.getElementById("search").addEventListener(
+    "input",
+    renderView
+);
+
+
+document.getElementById("reset").addEventListener("click", () => {
+
+    currentView = "All";
+
+    document.getElementById("search").value = "";
+
+    document.querySelectorAll(".view-btn").forEach(item => {
+        item.classList.toggle("active", item.dataset.view === "All");
+    });
+
+    renderView();
+
+});
+
+
+document.getElementById("fit").addEventListener("click", () => {
+    network.fit({animation: true});
+});
+
+
+renderView();
+
+
+/* Resize graph when browser layout changes */
+if (window.ResizeObserver) {
+
+    const observer = new ResizeObserver(() => {
+        network.redraw();
+    });
+
+    observer.observe(document.getElementById("network"));
+
+}
+
+window.addEventListener("resize", () => {
+    network.redraw();
+});
+
+</script>
+
+</body>
+</html>
